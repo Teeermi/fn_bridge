@@ -241,6 +241,30 @@ RegisterNetEvent('fn_bridge:died', function(state, cause)
     TriggerEvent('fn_bridge/server/playerDied', victim, ctx)
 end)
 
+local Searching = {}
+
 AddEventHandler('playerDropped', function()
-    LastHit[source], Reported[source], Arena[source] = nil, nil, nil
+    LastHit[source], Reported[source], Arena[source], Searching[source] = nil, nil, nil, nil
+end)
+
+function FN_DEATH.Searched(playerId, byId)
+    playerId, byId = Online(playerId), Online(byId)
+    if not playerId or not byId or playerId == byId then return false end
+    TriggerEvent('fn_bridge:searched', playerId, byId)
+    return true
+end
+
+for _, name in ipairs({ 'fn_inventory:robPlayer', 'fn_inventory:searchPlayer' }) do
+    AddEventHandler(name, function(p)
+        local by, to = type(p) == 'table' and Online(p.source), type(p) == 'table' and Online(p.target)
+        if by and to then Searching[by] = { to = to, at = os.time() } end
+    end)
+end
+
+AddEventHandler('fn_inventory:openInventory', function(p)
+    local by = type(p) == 'table' and Online(p.source)
+    local s = by and Searching[by]
+    if not s or p.inventoryType ~= 'player' or tonumber(p.inventoryId) ~= s.to then return end
+    Searching[by] = nil
+    if os.time() - s.at <= 60 then FN_DEATH.Searched(s.to, by) end
 end)

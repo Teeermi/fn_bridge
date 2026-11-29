@@ -16,6 +16,17 @@ if IsDuplicityVersion() then
 
     AddEventHandler('playerDropped', function() spent[source] = nil end)
 
+    local function charge(src, n)
+        local now = GetGameTimer() // 1000
+        local s = spent[src]
+        if not s or s.t ~= now then
+            s = { t = now, n = 0 }
+            spent[src] = s
+        end
+        s.n = s.n + n
+        return s
+    end
+
     local function refuse(src, s, batch, from)
         if s.n > 400 then return end
         local ids = {}
@@ -29,13 +40,7 @@ if IsDuplicityVersion() then
     RegisterNetEvent(EVENT, function(batch)
         local src = source
         if type(batch) ~= 'table' then return end
-        local now = GetGameTimer() // 1000
-        local s = spent[src]
-        if not s or s.t ~= now then
-            s = { t = now, n = 0 }
-            spent[src] = s
-        end
-        s.n = s.n + #batch
+        local s = charge(src, #batch)
         if s.n > 120 then return refuse(src, s, batch, 1) end
         if #batch > 40 then refuse(src, s, batch, 41) end
         for i = 1, math.min(#batch, 40) do
@@ -65,7 +70,9 @@ if IsDuplicityVersion() then
         register = function(name, fn)
             handlers[name] = fn
             first = first or GetGameTimer()
-            return ox.register(name, fn)
+            return ox.register(name, function(src, ...)
+                if charge(src, 1).n <= 120 then return fn(src, ...) end
+            end)
         end,
     }, getmetatable(ox))
     return

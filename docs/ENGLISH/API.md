@@ -328,7 +328,7 @@ Config.Bridge = {
 
 **RegisterCommand** checks permissions before your code runs.
 
-- `groups`: `{ 'admin' }` or `{ admin = true }`, or `nil` for everyone.
+- `groups`: `{ 'admin' }` or `{ admin = true }`, a `function(playerId)` that returns `true` for allowed players, or `nil` for everyone.
 - `callback(playerId, args, rawCommand)` only runs for allowed players.
 - `allowConsole = true` lets the server console run it (`playerId` is `0`).
 - `suggestions`: `{ help = '...', params = { ... } }` for chat autocomplete.
@@ -733,10 +733,12 @@ Another voice script plugs in with the `voice` hook: `{ call = fn(playerId, call
 
 | Function | Args | Returns |
 | --- | --- | --- |
-| `Name` | none | `'hook'`, `'Renewed-Weathersync'`, `'qb-weathersync'` or `false` |
+| `Name` | none | `'hook'`, `'fn_weather'`, `'Renewed-Weathersync'`, `'qb-weathersync'` or `false` |
 | `Weather` | none | `'clear'`, `'rain'`, `'storm'`, `'snow'` or `'fog'`, and the raw GTA name as a second value; `nil` without a weather script |
 | `Time` | none | the in-game hour 0 to 23, or `nil` |
 | `OnWeather` | `cb` | `true`. `cb(kind, raw)` runs when the weather changes |
+| `SetWeather` | `name` | `true` when set. `name` is a GTA weather such as `'RAIN'`. Works with fn_weather, qb-weathersync and a hook with `setWeather` |
+| `SetTime` | `hour, minute` | `true` when set. Works with fn_weather, qb-weathersync and a hook with `setTime` |
 
 Rain covers `RAIN`, `CLEARING` and `RAIN_HALLOWEEN`; storm is `THUNDER`; snow covers `SNOW`, `SNOWLIGHT`, `BLIZZARD`, `XMAS` and `SNOW_HALLOWEEN`; fog covers `FOGGY` and `SMOG`. Everything else is clear. esx_weather keeps the weather per zone on each client and has no export, so it cannot be read; plug your own script in with the `weather` hook. `nil` means no weather script, and a script that needs weather then runs its own.
 
@@ -1003,14 +1005,14 @@ The server asks the host for a short lived upload link, so the API token never r
 
 | Function | Args | Returns |
 | --- | --- | --- |
-| `Name` | none | `'hook'`, `'ox_doorlock'`, `'qb-doorlock'` or `false` |
+| `Name` | none | `'hook'`, `'fn_doors'`, `'ox_doorlock'`, `'qb-doorlock'` or `false` |
 | `List` | none | array of `{ id, name, locked, coords }` |
 | `Get` | `id` | `{ id, name, locked, coords }`, or `nil` when there is no such door |
 | `IsLocked` | `id` | boolean |
 | `SetLocked` | `id`, `locked`, `playerId` (optional, who acts) | boolean |
 | `Allow` | `id`, `{ groups = { police = 0 }, identifiers = { ... } }` | boolean (who may use the door; replaces the lists) |
 
-ox_doorlock does all of it (`id` is its number or the door name). qb-doorlock only `SetLocked`. With a hook, `Get` asks `isLocked`, so return `nil` there for a door you don't know. Hook `doors` = `{ list = fn(), isLocked = fn(id), setLocked = fn(id, locked, playerId), allow = fn(id, access) }`.
+fn_doors and ox_doorlock do all of it (`id` is the fn_doors id, or the ox_doorlock number or door name; `identifiers` are character ids). qb-doorlock only `SetLocked`. With a hook, `Get` asks `isLocked`, so return `nil` there for a door you don't know. Hook `doors` = `{ list = fn(), isLocked = fn(id), setLocked = fn(id, locked, playerId), allow = fn(id, access) }`.
 
 ### APPEARANCE
 

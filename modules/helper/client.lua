@@ -126,6 +126,7 @@ FN_HELPER.RegisterKey = function(key, command, description, cb)
 end
 
 local Seatbelts = {
+    { resource = 'fn_world', get = function() return exports.fn_world:Seatbelt() end },
     { resource = 'qbx_seatbelt', get = function() return LocalPlayer.state.seatbelt == true or LocalPlayer.state.harness == true end },
     { resource = 'qb-smallresources', get = function() return exports['qb-smallresources']:HasSeatbeltOn() == true or exports['qb-smallresources']:HasHarness() == true end },
     { resource = 'esx_cruisecontrol', get = function() return exports.esx_cruisecontrol:isSeatbeltOn() == true end },
@@ -141,7 +142,7 @@ FN_HELPER.Seatbelt = function()
     for _, source in ipairs(Seatbelts) do
         if GetResourceState(source.resource) == 'started' then
             local ok, on = pcall(source.get)
-            if ok then return on end
+            if ok and type(on) == 'boolean' then return on end
         end
     end
 

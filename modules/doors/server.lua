@@ -2,7 +2,7 @@ FN_DOORS = {}
 
 local D = FN_DOORS
 
-for _, resource in ipairs({ 'ox_doorlock', 'qb-doorlock' }) do FN_KNOWN[resource] = 'doors' end
+for _, resource in ipairs({ 'fn_doors', 'ox_doorlock', 'qb-doorlock' }) do FN_KNOWN[resource] = 'doors' end
 
 local function Started(resource)
     return GetResourceState(resource) == 'started'
@@ -22,6 +22,13 @@ local function Ox(name, ...)
     return ok and result or nil, ok
 end
 
+local function Fn(name, ...)
+    local args = table.pack(...)
+    local ok, result = pcall(function() return exports.fn_doors[name](table.unpack(args, 1, args.n)) end)
+
+    return ok and result or nil
+end
+
 local function OxDoor(id)
     if type(id) == 'number' then return Ox('getDoor', id) end
     if type(id) == 'string' then return Ox('getDoorFromName', id) end
@@ -35,6 +42,7 @@ end
 
 D.Name = function()
     if FN_BRIDGE.Setting('doors') then return 'hook' end
+    if Started('fn_doors') then return 'fn_doors' end
     if Started('ox_doorlock') then return 'ox_doorlock' end
     if Started('qb-doorlock') then return 'qb-doorlock' end
 
@@ -44,6 +52,7 @@ end
 D.List = function()
     local hook = Hook('list')
     if hook then return Call(hook) or {} end
+    if Started('fn_doors') then return Fn('getAllDoors') or {} end
     if not Started('ox_doorlock') then return {} end
 
     local out = {}
@@ -62,6 +71,7 @@ D.Get = function(id)
         local ok, locked = pcall(hook, id)
         return ok and locked ~= nil and { id = id, locked = locked == true } or nil
     end
+    if Started('fn_doors') then return Fn('getDoor', id) end
     if not Started('ox_doorlock') then return nil end
 
     local door = OxDoor(id)
@@ -72,6 +82,7 @@ end
 D.IsLocked = function(id)
     local hook = Hook('isLocked')
     if hook then return Call(hook, id) == true end
+    if Started('fn_doors') then return Fn('isLocked', id) == true end
     if not Started('ox_doorlock') then return false end
 
     local door = OxDoor(id)
@@ -84,6 +95,8 @@ D.SetLocked = function(id, locked, playerId)
 
     local hook = Hook('setLocked')
     if hook then return Call(hook, id, locked, playerId) ~= false end
+
+    if Started('fn_doors') then return Fn('setDoorState', id, locked) == true end
 
     if Started('ox_doorlock') then
         local door = OxDoor(id)
@@ -110,6 +123,7 @@ D.Allow = function(id, access)
 
     local hook = Hook('allow')
     if hook then return Call(hook, id, access) ~= false end
+    if Started('fn_doors') then return Fn('allow', id, access) == true end
     if not Started('ox_doorlock') then return false end
 
     local door = OxDoor(id)

@@ -86,7 +86,8 @@ FN_HELPER.RegisterCommand = function(command, groups, callback, allowConsole, su
     if type(command) ~= 'string' or command == '' then return print('RegisterCommand needs a command name.') end
     if not FN_BRIDGE.IsCallable(callback) then return print('RegisterCommand for /'..command..' needs a callback.') end
 
-    local allowed = FN_HELPER.NormalizeGroups(type(groups) == 'string' and { groups } or groups)
+    local check = FN_BRIDGE.IsCallable(groups) and groups
+    local allowed = not check and FN_HELPER.NormalizeGroups(type(groups) == 'string' and { groups } or groups)
 
     RegisterCommand(command, function(playerId, args, raw)
         playerId = tonumber(playerId) or 0
@@ -97,7 +98,7 @@ FN_HELPER.RegisterCommand = function(command, groups, callback, allowConsole, su
             return FN_HELPER.SafeCall(callback, 0, args or {}, raw)
         end
 
-        if groups and not (allowed and FN_FRAMEWORK and FN_FRAMEWORK.CheckPermissions(playerId, allowed)) then
+        if groups and not (check and check(playerId) == true or allowed and FN_FRAMEWORK and FN_FRAMEWORK.CheckPermissions(playerId, allowed)) then
             local denied = type(deniedMessage) == 'string' and deniedMessage ~= '' and deniedMessage or 'You are not allowed to use /'..command..'.'
 
             return FN_NOTIFY.Notify(playerId, denied, 'error')

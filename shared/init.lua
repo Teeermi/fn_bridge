@@ -415,7 +415,7 @@ FN_BRIDGE.ServerOnly = {
     STAFF = { 'Host', 'Call', 'Unban', 'Bans', 'Inventory', 'Exempt' },
     DOORS = { 'Name', 'List', 'Get', 'IsLocked', 'SetLocked', 'Allow' },
     HTTP = { 'Header', 'Tunnel', 'Origin' },
-    WEATHER = { 'Name', 'Weather', 'Time', 'OnWeather' },
+    WEATHER = { 'Name', 'Weather', 'Time', 'OnWeather', 'SetWeather', 'SetTime' },
 }
 
 FN_BRIDGE.PickerContract = { 'Start', 'Await', 'Stop', 'IsActive' }

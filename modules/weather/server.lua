@@ -2,7 +2,7 @@ FN_WEATHER = {}
 
 local W = FN_WEATHER
 
-local Systems = { 'Renewed-Weathersync', 'qb-weathersync' }
+local Systems = { 'fn_weather', 'Renewed-Weathersync', 'qb-weathersync' }
 
 for _, resource in ipairs(Systems) do FN_KNOWN[resource] = 'weather' end
 
@@ -33,6 +33,10 @@ local function Kind(raw)
 end
 
 local Read = {
+    ['fn_weather'] = {
+        weather = function() return exports.fn_weather:GetWeather() end,
+        time = function() return (exports.fn_weather:GetTime()) end,
+    },
     ['Renewed-Weathersync'] = {
         weather = function()
             local w = GlobalState.weather
@@ -46,6 +50,17 @@ local Read = {
     ['qb-weathersync'] = {
         weather = function() return exports['qb-weathersync']:getWeatherState() end,
         time = function() return (exports['qb-weathersync']:getTime()) end,
+    },
+}
+
+local Write = {
+    ['fn_weather'] = {
+        weather = function(name) return exports.fn_weather:SetWeather(name) end,
+        time = function(hour, minute) return exports.fn_weather:SetTime(hour, minute) end,
+    },
+    ['qb-weathersync'] = {
+        weather = function(name) return exports['qb-weathersync']:setWeather(name) end,
+        time = function(hour, minute) return exports['qb-weathersync']:setTime(hour, minute) end,
     },
 }
 
@@ -88,6 +103,26 @@ W.Time = function()
     return math.floor(hour)
 end
 
+local function Set(field, ...)
+    local name = W.Name()
+    local hook = name == 'hook' and Hook()
+    local fn = hook and hook['set' .. field:sub(1, 1):upper() .. field:sub(2)] or (Write[name] and Write[name][field])
+    if not FN_BRIDGE.Callable(fn) then return false end
+    local ok, res = pcall(fn, ...)
+    return ok and res ~= false
+end
+
+W.SetWeather = function(name)
+    if type(name) ~= 'string' or #name == 0 or #name > 32 then return false end
+    return Set('weather', name:upper())
+end
+
+W.SetTime = function(hour, minute)
+    hour, minute = math.tointeger(hour), math.tointeger(minute or 0)
+    if not hour or not minute or hour < 0 or hour > 23 or minute < 0 or minute > 59 then return false end
+    return Set('time', hour, minute)
+end
+
 local listeners, last, watching = {}, nil, false
 
 local function Emit()
@@ -113,6 +148,7 @@ W.OnWeather = function(cb)
         watching = true
         last = W.Weather()
         AddStateBagChangeHandler('weather', 'global', function() SetTimeout(0, Emit) end)
+        AddStateBagChangeHandler('fnWeather', 'global', function() SetTimeout(0, Emit) end)
         CreateThread(function()
             while #listeners > 0 do
                 Wait(10000)
@@ -143,6 +179,7 @@ FN_WEATHER_PROBE = function()
         assert(W.Time() == nil, 'bad hour')
         Read['qb-weathersync'] = { weather = function() error('boom') end }
         assert(W.Weather() == nil and W.Time() == nil, 'broken adapter')
+        assert(W.SetTime(25, 0) == false and W.SetTime(12, 0.5) == false and W.SetWeather('') == false, 'bad set input')
     end)
     restore()
     return ok, err

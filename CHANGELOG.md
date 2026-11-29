@@ -1,5 +1,18 @@
 # fn_bridge changelog
 
+## 1.7.3 (2026-11-28)
+
+Added
+- WEATHER.SetWeather(name) and WEATHER.SetTime(hour, minute) on the server. They work with fn_weather, qb-weathersync and a weather hook with setWeather and setTime.
+- fn_weather is detected as a weather system, ahead of Renewed-Weathersync and qb-weathersync.
+- HELPER.Seatbelt reads the seatbelt from fn_world, so fn_hud shows its icon. A source that gives no answer is skipped, so fn_world with its seatbelt off does not hide the one from qbx_seatbelt.
+- HELPER.RegisterCommand takes a function(playerId) as groups, for scripts with their own permission check.
+- DOORS works with fn_doors, which is picked ahead of ox_doorlock and qb-doorlock.
+- DEATH.Searched(playerId, byId) and the server event fn_bridge:searched(playerId, byId). It fires once the search in fn_inventory finishes or the robbed inventory opens, so a death script can shorten the timer after a search. A search stopped halfway doesn't count.
+
+Fixed
+- A callback registered through fn_bridge also answered on the ox_lib route without any limit, so a cheat could call it as often as it liked. Both routes now count toward one limit of 120 calls per second for each player.
+
 ## 1.7.2 (2026-11-28)
 
 Added
