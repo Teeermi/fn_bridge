@@ -149,9 +149,17 @@ FN_VOICE.Ghost = function(on)
     end))
 end
 
+-- pma-voice keeps two decimals (100.25), every other voice script whole channels.
+local function Channel(value, decimals)
+    if not decimals then return math.floor(value) end
+    value = math.floor(value * 100 + 0.5) / 100
+
+    return math.tointeger(value) or value
+end
+
 FN_VOICE.GetRadio = function()
     local name = FN_VOICE.Name()
-    if name == 'pma-voice' then return math.floor(tonumber(LocalPlayer.state.radioChannel) or 0) end
+    if name == 'pma-voice' then return Channel(tonumber(LocalPlayer.state.radioChannel) or 0, true) end
     if name ~= 'saltychat' then return false end
 
     local ok, channel = pcall(function() return exports.saltychat:GetRadioChannel(true) end)
@@ -165,9 +173,10 @@ FN_VOICE.SetRadio = function(channel)
     if not channel or channel < 0 or channel > 100000 or not name then return false end
 
     if name == 'pma-voice' then
-        return pcall(function() exports['pma-voice']:setRadioChannel(channel) end)
+        return pcall(function() exports['pma-voice']:setRadioChannel(Channel(channel, true)) end)
     end
     if name ~= 'saltychat' then return false end
+    channel = Channel(channel)
 
     return pcall(function() exports.saltychat:SetRadioChannel(channel > 0 and tostring(channel) or '', true) end)
 end
@@ -199,7 +208,7 @@ FN_VOICE.RadioTalk = function(on)
 end
 
 AddStateBagChangeHandler('radioChannel', ('player:%d'):format(GetPlayerServerId(PlayerId())), function(_, _, value)
-    TriggerEvent('fn_bridge:radioChannel', math.floor(tonumber(value) or 0))
+    TriggerEvent('fn_bridge:radioChannel', Channel(tonumber(value) or 0, true))
 end)
 
 AddEventHandler('SaltyChat_RadioChannelChanged', function(channel, primary)

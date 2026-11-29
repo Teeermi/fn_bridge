@@ -218,6 +218,14 @@ local Radio = {
     },
 }
 
+-- pma-voice keeps two decimals (100.25), every other voice script whole channels.
+local function RadioChannel(value, name)
+    if name ~= 'pma-voice' then return math.floor(value) end
+    value = math.floor(value * 100 + 0.5) / 100
+
+    return math.tointeger(value) or value
+end
+
 V.GetRadio = function(playerId)
     playerId = Online(playerId)
     local name = V.Name()
@@ -226,7 +234,7 @@ V.GetRadio = function(playerId)
     local get = Radio[name] and Radio[name].get
     if get then
         local ok, channel = pcall(get, playerId)
-        if ok and tonumber(channel) then return math.floor(tonumber(channel)) end
+        if ok and tonumber(channel) then return RadioChannel(tonumber(channel), name) end
     end
 
     return radioOf[playerId] or 0
@@ -241,11 +249,82 @@ local function RadioHook(playerId, channel)
     return done
 end
 
+local RadioChecks, PmaChannels = {}, {}
+
+local function RadioAllowed(playerId, channel)
+    for _, check in ipairs(RadioChecks) do
+        if channel >= check.from and channel <= check.to then
+            local ok, allowed = pcall(check.fn, playerId, channel)
+            if not ok or allowed ~= true then return false end
+        end
+    end
+
+    return true
+end
+
+-- pma-voice looks a check up by the exact channel, so each channel in the range gets one.
+-- shortcut: over 5000 channels only whole ones are registered in pma-voice, register them over several ticks if a server needs decimal checks on a wide range
+local function PmaRegister(check)
+    local step = (check.to - check.from) * 100 <= 5000 and 0.01 or 1
+    if step == 1 and (check.to - check.from) > 5000 then
+        print(('^3[fn_bridge] AddRadioCheck %s-%s is too wide for pma-voice, only VOICE.SetRadio checks it^7'):format(check.from, check.to))
+        return false
+    end
+
+    local first = step == 1 and math.ceil(check.from) or math.floor(check.from * 100 + 0.5)
+    local last = step == 1 and math.floor(check.to) or math.floor(check.to * 100 + 0.5)
+    for i = first, last do
+        local channel = step == 1 and i or RadioChannel(i / 100, 'pma-voice')
+        if not PmaChannels[channel] then
+            PmaChannels[channel] = true
+            exports['pma-voice']:addChannelCheck(channel, function(playerId) return RadioAllowed(playerId, channel) end)
+        end
+    end
+
+    return true
+end
+
+V.AddRadioCheck = function(from, to, fn)
+    from, to = tonumber(from), tonumber(to)
+    if not from or not to or from ~= from or to ~= to or from <= 0 or to < from or to > 100000 or not FN_BRIDGE.Callable(fn) then return false end
+
+    local check = { from = from, to = to, fn = fn, resource = GetInvokingResource() or GetCurrentResourceName() }
+    RadioChecks[#RadioChecks + 1] = check
+
+    local name = V.Name()
+    if name == 'pma-voice' then
+        local ok, done = pcall(PmaRegister, check)
+        if not ok then print('^1[fn_bridge] AddRadioCheck: ' .. tostring(done) .. '^7') end
+        return ok and done
+    end
+
+    local hook = name == 'hook' and HookFn('radioCheck')
+    if hook then
+        local ok, done = pcall(hook, from, to, function(playerId, channel) return RadioAllowed(playerId, channel) end)
+        return ok and done ~= false
+    end
+
+    return false
+end
+
+AddEventHandler('onResourceStop', function(resource)
+    for i = #RadioChecks, 1, -1 do
+        if RadioChecks[i].resource == resource then table.remove(RadioChecks, i) end
+    end
+end)
+
+AddEventHandler('onServerResourceStart', function(resource)
+    if resource ~= 'pma-voice' or V.Name() ~= 'pma-voice' then return end
+    PmaChannels = {}
+    for _, check in ipairs(RadioChecks) do pcall(PmaRegister, check) end
+end)
+
 V.SetRadio = function(playerId, channel)
     playerId, channel = Online(playerId), tonumber(channel)
     if not playerId or not channel or channel < 0 or channel > 100000 then return false end
 
-    channel = math.floor(channel)
+    channel = RadioChannel(channel, V.Name())
+    if channel > 0 and not RadioAllowed(playerId, channel) then return false end
     local hooked = RadioHook(playerId, channel)
     if hooked ~= nil then
         if hooked ~= false then radioOf[playerId] = channel > 0 and channel or nil end
@@ -266,7 +345,7 @@ V.RadioCount = function(channel)
 
     local count = Radio[V.Name() or ''] and Radio[V.Name()].count
     if count then
-        local ok, list = pcall(count, channel)
+        local ok, list = pcall(count, RadioChannel(channel, V.Name()))
         if ok and type(list) == 'number' then return list end
         if ok and type(list) == 'table' then
             local n = 0

@@ -201,7 +201,7 @@ CreateThread(function()
     })
 end)
 
-FN_BRIDGE.HELPER.RegisterKey('F5', 'paycheck', FN_BRIDGE.T('collect'), OP.Collect)
+FN_BRIDGE.HELPER.RegisterKey('paycheck', FN_BRIDGE.T('collect'), 'F5', OP.Collect)
 ```
 
 `server/main.lua`

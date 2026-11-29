@@ -84,8 +84,9 @@ Finish = function()
     FN_BRIDGE.KEYS = FN_KEYS
     FN_BRIDGE.DEATH = FN_DEATH
     FN_BRIDGE.VOICE = FN_VOICE
-    for _, key in ipairs({ 'Mumble', 'SetCall', 'GetCall', 'MuteCall', 'CallMuted', 'RadioCount' }) do FN_VOICE[key] = FN_BRIDGE.UnsupportedFunction('VOICE', key, 'server side only') end
+    for _, key in ipairs({ 'Mumble', 'SetCall', 'GetCall', 'MuteCall', 'CallMuted', 'RadioCount', 'AddRadioCheck' }) do FN_VOICE[key] = FN_BRIDGE.UnsupportedFunction('VOICE', key, 'server side only') end
     FN_BRIDGE.PREFS = FN_PREFS
+    FN_BRIDGE.RADIAL = FN_RADIAL
     FN_BRIDGE.HOUSING = FN_BRIDGE.UnavailableNamespace('HOUSING', 'server side only', { 'Running', 'List', 'IsLocked', 'SetLocked', 'ForSale', 'Starters', 'Resume', 'Prepare', 'Giver', 'Give' })
     FN_BRIDGE.CHARACTERS = FN_CHARACTERS or FN_BRIDGE.UnavailableNamespace('CHARACTERS', 'no framework adapter loaded', FN_BRIDGE.CharactersContract.client)
     FN_BRIDGE.APPEARANCE = FN_APPEARANCE
@@ -93,7 +94,7 @@ Finish = function()
     FN_BRIDGE.INTERACT = FN_INTERACT
     for _, key in ipairs({ 'Has', 'Do', 'Is' }) do FN_INTERACT[key] = FN_BRIDGE.UnsupportedFunction('INTERACT', key, 'server side only') end
 
-    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'NOTIFY', 'PROGRESS', 'TARGET', 'HELPER', 'PICKER', 'KEYS', 'DEATH', 'VOICE', 'PREFS', 'CHARACTERS', 'APPEARANCE', 'INTERACT' }) do
+    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'NOTIFY', 'PROGRESS', 'TARGET', 'HELPER', 'PICKER', 'KEYS', 'DEATH', 'VOICE', 'PREFS', 'CHARACTERS', 'APPEARANCE', 'INTERACT', 'RADIAL' }) do
         FN_BRIDGE.Overridable(namespace, FN_BRIDGE[namespace])
     end
     FN_BRIDGE.Hookable(FN_BRIDGE.FRAMEWORK, 'GetNeeds', 'needs')

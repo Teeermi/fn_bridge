@@ -96,33 +96,59 @@ FN_HELPER.RegisterNetEvent = function(eventName, cb, safeEvent)
     end)
 end
 
-FN_HELPER.RegisterKey = function(key, command, description, cb)
+local function UpperKey(s) return type(s) == 'string' and #s <= 24 and s:match('^[%u%d_]+$') ~= nil end
+
+local function KeyCommand(resource, name) return '+' .. resource:gsub('[^%w_%-]', '_') .. '_' .. name end
+
+-- The command name never changes, so GTA keeps the player's own binding across restarts.
+FN_HELPER.RegisterKey = function(name, description, defaultKey, onPress, onRelease)
     local getResource = GetInvokingResource() or Config.ResourceName
-    if not key or not command or not description or not cb then return print('RegisterKey missing parameters.') end
-    if not allHandlers['RegisterKey'][getResource] then allHandlers['RegisterKey'][getResource] = {} end
-    if allHandlers['RegisterKey'][getResource][command] then
-        allHandlers['RegisterKey'][getResource][command] = cb
-        return print('RegisterKey ' .. command .. ' already registered.')
+    -- shortcut: the old (key, command, description, cb) order is told apart by an upper case key first, drop it once no script uses it
+    if (UpperKey(name) or (type(name) == 'string' and #name == 1)) and not UpperKey(defaultKey) and type(onRelease) ~= 'function' then
+        name, description, defaultKey = description, defaultKey, name
     end
 
-    allHandlers['RegisterKey'][getResource][command] = cb
-    if keyCommands[getResource..'.'..command] then return end
-    keyCommands[getResource..'.'..command] = true
+    if type(name) ~= 'string' or not name:match('^[%w_]+$') or type(description) ~= 'string' or type(defaultKey) ~= 'string' or not FN_BRIDGE.Callable(onPress) then
+        return print('RegisterKey missing parameters.')
+    end
 
-    local newCommand = '.'..math.random(111111, 999999)..'.'..getResource..'.'..command
-    RegisterCommand(newCommand, function()
+    if onRelease ~= nil and not FN_BRIDGE.Callable(onRelease) then onRelease = nil end
+    if not allHandlers['RegisterKey'][getResource] then allHandlers['RegisterKey'][getResource] = {} end
+    allHandlers['RegisterKey'][getResource][name] = { press = onPress, release = onRelease }
+
+    local command = KeyCommand(getResource, name)
+    if keyCommands[command] then return command end
+    keyCommands[command] = true
+
+    local function Run(kind)
         if GetResourceState(getResource) ~= 'started' then return end
-        if not allHandlers['RegisterKey'][getResource] or not allHandlers['RegisterKey'][getResource][command] then return end
-        FN_HELPER.SafeCall(allHandlers['RegisterKey'][getResource][command])
-    end, false)
+        local handler = allHandlers['RegisterKey'][getResource] and allHandlers['RegisterKey'][getResource][name]
+        if handler and handler[kind] then FN_HELPER.SafeCall(handler[kind]) end
+    end
 
-    RegisterKeyMapping(newCommand, description, 'KEYBOARD', key)
+    RegisterCommand(command, function() Run('press') end, false)
+    RegisterCommand('-' .. command:sub(2), function() Run('release') end, false)
+    RegisterKeyMapping(command, description, 'keyboard', defaultKey)
 
     CreateThread(function()
         Wait(500)
-        TriggerEvent("chat:removeSuggestion", newCommand)
-        if true then return end
+        TriggerEvent('chat:removeSuggestion', '/' .. command)
+        TriggerEvent('chat:removeSuggestion', '/-' .. command:sub(2))
     end)
+
+    return command
+end
+
+FN_HELPER.KeyLabel = function(name)
+    if type(name) ~= 'string' or name == '' then return nil end
+    local button = GetControlInstructionalButton(0, joaat(KeyCommand(GetInvokingResource() or Config.ResourceName, name)) | 0x80000000, true)
+    if type(button) == 'string' and button:match('^t_.') then return button:sub(3) end
+
+    return nil
+end
+
+FN_HELPER.IsCuffed = function()
+    return FN_INTERACT.IsCuffed()
 end
 
 local Seatbelts = {

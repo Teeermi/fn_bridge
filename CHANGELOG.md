@@ -1,5 +1,21 @@
 # fn_bridge changelog
 
+## 1.7.4 (2026-11-29)
+
+Added
+- HELPER.RegisterKey(name, description, defaultKey, onPress, onRelease) takes an optional function for when the key is released. HELPER.KeyLabel(name) returns the key the player bound, for hints like "Press X".
+- HELPER.IsCuffed() on the client and INTERACT.IsCuffed(playerId) on the server. The event fn_bridge:cuffChanged fires on the client with (cuffed) and on the server with (playerId, cuffed).
+- VOICE.AddRadioCheck(from, to, fn) on the server limits who can join a range of radio channels, for example police only. On pma-voice it also blocks joins through the voice script's own commands.
+- RADIAL.Add({ id, icon, label, onSelect }) and RADIAL.Remove(id) on the client add entries to the radial menu of fn_hud, qb-radialmenu or ox_lib.
+- PREFS.GetChar(key, default) and PREFS.SetChar(key, value) keep settings per script and per character. The client event fn_bridge:charPrefs(charId) fires when a character is picked.
+
+Changed
+- On pma-voice, radio channels can have two decimals, such as 101.5. VOICE.SetRadio, VOICE.GetRadio and fn_bridge:radioChannel pass them on. Other voice scripts stay on whole channels.
+
+Fixed
+- HELPER.RegisterKey gave the command a new random name on every restart, so GTA forgot the key the player had set. The name now stays the same. The old argument order still works, and players who had changed the key have to set it again once.
+- INTERACT.IsCuffed did not exist on the server and always returned false, so scripts asking the server, like fn_inventory, never saw a cuffed player.
+
 ## 1.7.3 (2026-11-28)
 
 Added

@@ -19,3 +19,16 @@ FN_INTERACT.IsCuffed = function()
 
     return IsPedCuffed(PlayerPedId())
 end
+
+CreateThread(function()
+    local last = false
+    while true do
+        Wait(500)
+        local cuffed = FN_INTERACT.IsCuffed() == true
+        if cuffed ~= last then
+            last = cuffed
+            TriggerEvent('fn_bridge:cuffChanged', cuffed)
+            TriggerServerEvent('fn_bridge:cuffCheck')
+        end
+    end
+end)

@@ -310,9 +310,13 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `NumWithCommas` | `num` | `'1,250'` |
 | `SafeCall` | `func`, `...` | the result, or `nil` if it errored |
 | `RegisterNetEvent` | `eventName`, `cb`, `safeEvent` | handler, removed when your resource stops |
-| `RegisterKey` | `key`, `command`, `description`, `cb` | nothing |
+| `RegisterKey` | `name`, `description`, `defaultKey`, `onPress`, `onRelease` | the command, `'+<resource>_<name>'` |
+| `KeyLabel` | `name` | the key the player bound to it, such as `'X'`, or `nil` |
+| `IsCuffed` | none | same as `INTERACT.IsCuffed` on the client |
 | `GetNetIdFromEntity` | `entity`, `timeout` | net id, or `false` |
 | `GetEntityFromNetId` | `netId`, `timeout` | entity, or `false` |
+
+**RegisterKey** keeps the same command name across restarts, so the key a player picks in Settings > Key Bindings > FiveM stays. `name` is letters, digits and `_`, `onRelease` is optional. The old order `(key, command, description, cb)` still works. Scripts that used it get the new name once, and players who changed the key pick it again.
 
 **Seatbelt** asks your script's `Config.Bridge.seatbelt` hook first (a function returning a boolean), then qbx_seatbelt, qb-smallresources, esx_cruisecontrol and finally a `seatbelt` state bag on the player. Using another seatbelt script? Point the hook at it:
 
@@ -710,6 +714,7 @@ end
 | `GetRadio` | server | `playerId` | channel number, `0` or `false` |
 | `SetRadio` | server | `playerId`, `channel` | boolean, `0` leaves the radio |
 | `RadioCount` | server | `channel` | players on that channel |
+| `AddRadioCheck` | server | `from`, `to`, `fn(playerId, channel)` | `true` when the voice script enforces it. Channels from `from` to `to` let in only players for whom `fn` returns `true` |
 | `GetRadio` | client | none | radio channel as a number, `0` when off, `false` without a voice resource |
 | `SetRadio` | client | `channel` | boolean, `0` leaves the radio |
 | `RadioEnabled` | client | `on` | `true`; pma-voice only lets a player talk on the radio while this is on |
@@ -722,6 +727,10 @@ end
 Phone calls: put every player in a call on the same `callId` with `SetCall`. fn_bridge keeps who is in which call and joins them the way the voice script wants it (a call channel on pma-voice and mumble-voip, player pairs on SaltyChat and YACA). `MuteCall` silences a player for the other side only; on pma-voice and mumble-voip the others' clients turn that player down while people standing next to them (4 m) still hear them. A player who drops leaves the call and the radio.
 
 Radio is the primary channel. A radio item script on top (mm_radio, qb-radio) keeps working, it sees the change from the voice resource. `setr fn_bridge:voice` picks the voice script, `none` turns calls and radio off. The local client event `fn_bridge:radioTalking` (`serverId` or `nil` for yourself, `talking`) fires when someone on your channel talks (pma-voice). The local client event `fn_bridge:radioChannel` (`channel`) fires when the player's radio channel changes, whoever changed it (pma-voice, SaltyChat).
+
+Channels can have two decimals (`101.5`) on pma-voice. Other voice scripts only take whole channels, so `SetRadio(101.5)` joins 101 there and `GetRadio` returns whole numbers.
+
+`AddRadioCheck` guards police or EMS channels. On pma-voice it uses `addChannelCheck`, so it also stops joins from the voice script's own commands, every 0.01 when the range spans up to 50 channels and whole channels above that. With the `voice` hook it goes to `radioCheck = fn(from, to, allowed)`. On SaltyChat, YACA and mumble-voip it returns `false` and only `SetRadio` checks it. A check is removed when its resource stops.
 
 A radio script that keeps its own state (its own HUD, member list or access rules) takes over `SetRadio` with the `radio` hook on the server: `fn(playerId, channel)` returns `true` when it joined or left, `false` when it refused, or `nil` to let the voice script do it. Other scripts that set the radio (the fn_phone Radio app) then go through the radio script and its rules.
 
@@ -754,6 +763,22 @@ Player preferences that every fivenuts script shares, kept on the player's PC. A
 | `Set` | `key`, `value` | `true` when stored; `nil` clears it |
 
 Values: `lang` (a language code, `''` follows the server), `clock` (`'24'`, `'12'`), `units` (`'auto'`, `'metric'`, `'imperial'`), `streamer`, `motion` (reduce motion), `cb` (colour blind palette) as booleans. Each script checks the values it reads. A change fires the local client event `fn_bridge:prefs` (`key`, `value`).
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `GetChar` | `key`, `default` | your script's value for the current character, or `default` |
+| `SetChar` | `key`, `value` | `true` when stored; `nil` clears it |
+
+`GetChar` and `SetChar` keep values per script and per character (`<resource>:<charId>:<key>`), for things like a radio preset or favourite emotes. `key` is up to 64 letters, digits, `_`, `.` or `-`, and a value up to 4 KB as JSON. Before a character loads they return `default` and `false`. The local client event `fn_bridge:charPrefs` (`charId`) fires when the player picks a character, so read your values again there.
+
+## FN_BRIDGE.RADIAL (client)
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Add` | `{ id, icon, label, onSelect }` | `true` when a radial menu took it |
+| `Remove` | `id` | `true` when removed |
+
+Adds an entry to the radial menu the server runs: fn_hud, then qb-radialmenu, then ox_lib. `id` is yours and `Add` with the same `id` replaces the entry. `icon` is a Font Awesome name (`'walkie-talkie'`). Entries come back when the menu restarts and go away when your resource stops.
 
 ## FN_BRIDGE.DEATH
 
@@ -1056,6 +1081,7 @@ Cuffs, bags, escorting and the like belong to the police or crime script the ser
 | `Has` | `kind` | `'hook'`, the resource that does it, or `false` |
 | `Do` | `playerId` (who acts), `target`, `kind`, `on` (`true` / `false`, toggles when `nil`) | boolean, `false` when nobody handles it, so your script does its own |
 | `Is` | `target`, `kind` | boolean |
+| `IsCuffed` | `playerId` | `true` when cuffed by a known police script or `IsPedHandcuffed` |
 | `IsCuffed` (client) | none | `true` when the local player is cuffed: the `interact` hook's `isCuffed`, QBCore and Qbox `ishandcuffed`, the `isHandcuffed`, `IsHandcuffed`, `handcuffed`, `cuffed`, `isCuffed` or `IsCuffed` state bag, else `IsPedCuffed` |
 
 `kind`: `'cuff'`, `'ziptie'`, `'bag'`, `'escort'`, `'trunk'`, `'search'`, `'rob'`. Read: qb-policejob, qbx_police, esx_policejob (cuff, escort, search where they have it), search through the inventory resource. Hook `interact` = `{ cuff = fn(playerId, target, on), ..., is = fn(target, kind) }`, any subset; on the client `{ isCuffed = fn() }`.
@@ -1109,6 +1135,9 @@ All namespaces exist on both sides. One with nothing behind it (like `TARGET` on
 | `fn_bridge/client/onVehicleLeave` | client | `vehicle`, `wasDriver` |
 | `fn_bridge:characterSelect` | client | none, the framework sent the player back to character select (QBCore `/logout`, Qbox, ox_core, ESX) |
 | `fn_bridge:radioTalking` | client | `serverId` (`nil` for you), `talking` |
+| `fn_bridge:radioChannel` | client | `channel`, with decimals on pma-voice |
+| `fn_bridge:cuffChanged` | client | `cuffed` |
+| `fn_bridge:charPrefs` | client | `charId`, when a character is picked |
 | `fn_bridge/client/onNeedsChange` | client | `{ hunger, thirst, stress }`, only when a value changed |
 | `fn_bridge/client/refreshNeeds` | client | none. Fire it yourself and fn_bridge reads `GetNeeds` again |
 | `fn_bridge/client/onVoiceChange` | client | the `VOICE.Get()` table, when the talk range changes (pma-voice, SaltyChat) |
@@ -1117,6 +1146,7 @@ All namespaces exist on both sides. One with nothing behind it (like `TARGET` on
 | `fn_bridge/server/jobCountChanged` | server | `jobName`, `count`, `previous` |
 | `fn_bridge/server/onMoneyChange` | server | `playerId`, `account`, `delta`, `reason`, `operation`, `balance` (ESX, QBCore, QBox) |
 | `fn_bridge:characterLogout` | server | `playerId`, when the player left their character without leaving the server |
+| `fn_bridge:cuffChanged` | server | `playerId`, `cuffed` |
 
 - `onJobChange` fires on any job or grade change, with the same `job` table shape on every framework. `lastJob` is `nil` on the first change of a session.
 - `jobCountChanged` fires when a job's online count changes. A job switch fires it twice: once for the old job, once for the new one.

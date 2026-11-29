@@ -25,7 +25,10 @@ local function CuffedNow(target)
         if state[key] == true then return true end
     end
 
-    return Cuffed[target] == true
+    if Cuffed[target] == true then return true end
+    local ped = GetPlayerPed(target)
+
+    return ped ~= 0 and IsPedHandcuffed(ped)
 end
 
 local function Toggle(event, extra)
@@ -121,4 +124,30 @@ X.Is = function(target, kind)
     return state[kind] == true or state['is' .. kind:sub(1, 1):upper() .. kind:sub(2)] == true
 end
 
-AddEventHandler('playerDropped', function() Cuffed[source] = nil end)
+X.IsCuffed = function(playerId)
+    return X.Is(playerId, 'cuff')
+end
+
+local CuffSeen, CuffAsked = {}, {}
+
+local function CuffCheck(playerId)
+    if not Online(playerId) then return end
+    local cuffed = FN_INTERACT.IsCuffed(playerId) == true
+    if cuffed == (CuffSeen[playerId] == true) then return end
+    CuffSeen[playerId] = cuffed or nil
+    TriggerEvent('fn_bridge:cuffChanged', playerId, cuffed)
+end
+
+-- The client only says "look again"; the server reads the cuff state itself.
+RegisterNetEvent('fn_bridge:cuffCheck', function()
+    local playerId = source
+    local now = GetGameTimer()
+    if (CuffAsked[playerId] or 0) > now then return end
+    CuffAsked[playerId] = now + 250
+    CuffCheck(playerId)
+    SetTimeout(1500, function() CuffCheck(playerId) end)
+end)
+
+AddEventHandler('playerDropped', function()
+    Cuffed[source], CuffSeen[source], CuffAsked[source] = nil, nil, nil
+end)

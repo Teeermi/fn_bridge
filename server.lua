@@ -132,8 +132,8 @@ Finish = function()
     FN_BRIDGE.DOORS = FN_DOORS
     FN_BRIDGE.APPEARANCE = FN_APPEARANCE
     FN_BRIDGE.INTERACT = FN_INTERACT
-    FN_INTERACT.IsCuffed = FN_BRIDGE.UnsupportedFunction('INTERACT', 'IsCuffed', 'client side only')
-    FN_BRIDGE.PREFS = FN_BRIDGE.UnavailableNamespace('PREFS', 'client side only', { 'Keys', 'Get', 'All', 'Set' })
+    FN_BRIDGE.PREFS = FN_BRIDGE.UnavailableNamespace('PREFS', 'client side only', { 'Keys', 'Get', 'All', 'Set', 'GetChar', 'SetChar' })
+    FN_BRIDGE.RADIAL = FN_BRIDGE.UnavailableNamespace('RADIAL', 'client side only', { 'Add', 'Remove' })
     FN_BRIDGE.SOCIETY = Resolve('SOCIETY', FN_SOCIETY, FN_BRIDGE.SocietyContract, FN_BRIDGE.societyName or '_default')
 
     FN_FRAMEWORK.GetItemList = FN_FRAMEWORK.GetItemList or function() return {} end
