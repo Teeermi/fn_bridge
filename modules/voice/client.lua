@@ -149,7 +149,6 @@ FN_VOICE.Ghost = function(on)
     end))
 end
 
--- pma-voice keeps two decimals (100.25), every other voice script whole channels.
 local function Channel(value, decimals)
     if not decimals then return math.floor(value) end
     value = math.floor(value * 100 + 0.5) / 100

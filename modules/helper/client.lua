@@ -96,16 +96,27 @@ FN_HELPER.RegisterNetEvent = function(eventName, cb, safeEvent)
     end)
 end
 
-local function UpperKey(s) return type(s) == 'string' and #s <= 24 and s:match('^[%u%d_]+$') ~= nil end
+local KeyNames = {}
+for _, key in ipairs({ 'LSHIFT', 'RSHIFT', 'LCONTROL', 'RCONTROL', 'LMENU', 'RMENU', 'LWIN', 'RWIN', 'APPS', 'TAB', 'RETURN', 'BACK', 'SPACE', 'ESCAPE', 'CAPITAL',
+    'HOME', 'END', 'INSERT', 'DELETE', 'PAGEUP', 'PAGEDOWN', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'GRAVE', 'MINUS', 'EQUALS', 'LBRACKET', 'RBRACKET', 'BACKSLASH',
+    'SEMICOLON', 'APOSTROPHE', 'COMMA', 'PERIOD', 'SLASH', 'MULTIPLY', 'ADD', 'SUBTRACT', 'DECIMAL', 'DIVIDE', 'NUMPADENTER', 'NUMLOCK', 'SCROLL', 'PAUSE' }) do
+    KeyNames[key] = true
+end
+
+local function KeyLike(s)
+    if type(s) ~= 'string' or #s > 24 then return false end
+    s = s:upper()
+
+    return s == '' or KeyNames[s] == true or s:match('^%w$') ~= nil or s:match('^F%d%d?$') ~= nil or s:match('^NUMPAD%d$') ~= nil
+end
 
 local function KeyCommand(resource, name) return '+' .. resource:gsub('[^%w_%-]', '_') .. '_' .. name end
 
--- The command name never changes, so GTA keeps the player's own binding across restarts.
 FN_HELPER.RegisterKey = function(name, description, defaultKey, onPress, onRelease)
     local getResource = GetInvokingResource() or Config.ResourceName
-    -- shortcut: the old (key, command, description, cb) order is told apart by an upper case key first, drop it once no script uses it
-    if (UpperKey(name) or (type(name) == 'string' and #name == 1)) and not UpperKey(defaultKey) and type(onRelease) ~= 'function' then
+    if KeyLike(name) and not KeyLike(defaultKey) and type(onRelease) ~= 'function' then
         name, description, defaultKey = description, defaultKey, name
+        if type(name) == 'string' then name = name:gsub('[^%w_]', '_') end
     end
 
     if type(name) ~= 'string' or not name:match('^[%w_]+$') or type(description) ~= 'string' or type(defaultKey) ~= 'string' or not FN_BRIDGE.Callable(onPress) then

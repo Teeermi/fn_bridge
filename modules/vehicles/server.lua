@@ -615,6 +615,8 @@ local function Update(owner, plate, setSql, setParams, options)
     return true
 end
 
+local CoOwners = { 'co_owner', 'co_owner2', 'co_owner3' }
+
 FN_VEHICLES.SetOwner = function(owner, plate, newOwner, options)
     local schema = Schema()
     if not schema then return false, 'unsupported' end
@@ -623,8 +625,13 @@ FN_VEHICLES.SetOwner = function(owner, plate, newOwner, options)
     local setParams = { schema.numericOwner and tonumber(newOwner) or newOwner }
     if newLicense then setParams[2] = newLicense end
 
-    return Update(owner, plate, function()
-        return newLicense and ('%s = ?, %s = ?'):format(schema.owner, schema.license) or ('%s = ?'):format(schema.owner)
+    return Update(owner, plate, function(_, columns)
+        local sets = newLicense and ('%s = ?, %s = ?'):format(schema.owner, schema.license) or ('%s = ?'):format(schema.owner)
+        for _, column in ipairs(CoOwners) do
+            if columns[column] then sets = sets .. (', %s = DEFAULT'):format(column) end
+        end
+
+        return sets
     end, setParams, options)
 end
 

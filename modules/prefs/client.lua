@@ -38,7 +38,6 @@ FN_PREFS.Set = function(key, value)
     return true
 end
 
--- Per character values of the calling script, on the player's PC under <resource>:<charId>:<key>.
 local function CharKvp(key)
     if type(key) ~= 'string' or not key:match('^[%w_%.%-]+$') or #key > 64 then return nil end
     local charId = FN_FRAMEWORK and FN_FRAMEWORK.GetCharId and FN_FRAMEWORK.GetCharId()

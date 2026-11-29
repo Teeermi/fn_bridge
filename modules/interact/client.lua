@@ -20,15 +20,27 @@ FN_INTERACT.IsCuffed = function()
     return IsPedCuffed(PlayerPedId())
 end
 
-CreateThread(function()
-    local last = false
-    while true do
-        Wait(500)
-        local cuffed = FN_INTERACT.IsCuffed() == true
-        if cuffed ~= last then
-            last = cuffed
-            TriggerEvent('fn_bridge:cuffChanged', cuffed)
-            TriggerServerEvent('fn_bridge:cuffCheck')
-        end
-    end
-end)
+local last, pending = false, false
+
+local function CuffCheck()
+    pending = false
+    local cuffed = FN_INTERACT.IsCuffed() == true
+    if cuffed == last then return end
+    last = cuffed
+    TriggerEvent('fn_bridge:cuffChanged', cuffed)
+    TriggerServerEvent('fn_bridge:cuffCheck')
+end
+
+local function Later()
+    if pending then return end
+    pending = true
+    SetTimeout(250, CuffCheck)
+end
+
+for _, name in ipairs({ 'QBCore:Player:SetPlayerData', 'qbx_core:client:onSetMetaData', 'esx_policejob:handcuff', 'esx_policejob:unrestrain' }) do
+    RegisterNetEvent(name, Later)
+end
+
+local bag = ('player:%s'):format(GetPlayerServerId(PlayerId()))
+for _, key in ipairs(CuffBags) do AddStateBagChangeHandler(key, bag, Later) end
+Later()

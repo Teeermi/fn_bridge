@@ -8,7 +8,6 @@ local function Rp(name)
     }
 end
 
--- dpemotes without exports is skipped by the pcall, forks that keep the rpemotes exports work.
 local Emotes = {
     { resource = 'fn_emotes', playing = function() return exports.fn_emotes:IsPlaying() == true end, cancel = function() exports.fn_emotes:Cancel() end },
     Rp('rpemotes-reborn'),

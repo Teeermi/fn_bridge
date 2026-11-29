@@ -1,5 +1,19 @@
 # fn_bridge changelog
 
+## 1.7.7 (2026-11-29)
+
+Fixed
+- VEHICLES.SetOwner resets the co_owner, co_owner2 and co_owner3 columns when the vehicles table has them. Before, a co-owner (or a seller who made themselves co-owner) still had the car in their garage after the sale.
+
+## 1.7.6 (2026-11-29)
+
+Fixed
+- VOICE.AddRadioCheck on pma-voice returned true for ranges wider than 50 channels, but it only checked whole channels there, so a player could still join 101.5. It now returns false and the calling script keeps its own check.
+- HELPER.RegisterKey with the old argument order now also recognizes lower case keys like 'f5' and old command names that contain - or .
+- The server sees cuffing and uncuffing itself, from qb and Qbox metadata and the cuff state bags, without waiting for the client to ask. fn_bridge:cuffChanged is information only, so check INTERACT.IsCuffed(playerId) before you allow anything.
+- The client stopped checking cuffs every 500 ms. It now reacts to framework events, esx_policejob and the cuff state bags.
+- When a menu resource stops, the radial entries it hid show up again.
+
 ## 1.7.5 (2026-11-29)
 
 Added

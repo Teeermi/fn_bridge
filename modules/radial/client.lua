@@ -70,6 +70,8 @@ AddEventHandler('onClientResourceStop', function(resource)
         if entry.resource == resource then
             Items[key] = nil
             Hide(key, entry)
+        elseif entry.menu == resource then
+            Show(key, entry)
         end
     end
 end)

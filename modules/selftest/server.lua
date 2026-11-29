@@ -598,9 +598,12 @@ local function TierA()
             return VEHICLES.Get(Probe.plate2) and not VEHICLES.Get(Probe.plate)
         end)
         Check('VEHICLES.SetOwner', function()
+            local co = framework == 'esx' and FN_DB.Columns('owned_vehicles').co_owner
+            if co then MySQL.update.await('UPDATE owned_vehicles SET co_owner = ? WHERE plate = ?', { one, Probe.plate2 }) end
             if not VEHICLES.SetOwner(one, Probe.plate2, two) then return false, 'SetOwner returned false' end
+            local kept = co and MySQL.scalar.await('SELECT co_owner FROM owned_vehicles WHERE plate = ?', { Probe.plate2 })
 
-            return VEHICLES.Get(Probe.plate2).owner == two, VEHICLES.Get(Probe.plate2).owner
+            return VEHICLES.Get(Probe.plate2).owner == two and not kept, ('%s co_owner=%s'):format(VEHICLES.Get(Probe.plate2).owner, tostring(kept))
         end)
         Check('VEHICLES.Remove', function()
             local removed, why = VEHICLES.Remove(two, Probe.plate2)

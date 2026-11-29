@@ -218,7 +218,6 @@ local Radio = {
     },
 }
 
--- pma-voice keeps two decimals (100.25), every other voice script whole channels.
 local function RadioChannel(value, name)
     if name ~= 'pma-voice' then return math.floor(value) end
     value = math.floor(value * 100 + 0.5) / 100
@@ -262,8 +261,6 @@ local function RadioAllowed(playerId, channel)
     return true
 end
 
--- pma-voice looks a check up by the exact channel, so each channel in the range gets one.
--- shortcut: over 5000 channels only whole ones are registered in pma-voice, register them over several ticks if a server needs decimal checks on a wide range
 local function PmaRegister(check)
     local step = (check.to - check.from) * 100 <= 5000 and 0.01 or 1
     if step == 1 and (check.to - check.from) > 5000 then
@@ -281,7 +278,7 @@ local function PmaRegister(check)
         end
     end
 
-    return true
+    return step < 1
 end
 
 V.AddRadioCheck = function(from, to, fn)

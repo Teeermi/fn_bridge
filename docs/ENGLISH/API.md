@@ -181,7 +181,7 @@ Owned vehicles in the garage table of the running framework: `owned_vehicles` (E
 | `GetProps` | `owner`, `plate` | props table, `{}` when not found |
 | `Add` | `owner`, `model`, `plate`, `props`, `{ garage, license, vin }` | boolean, error |
 | `Remove` | `owner`, `plate`, `{ force, model }` | boolean, error, vehicle (with `row`). `model` picks the car on vRP |
-| `SetOwner` | `owner`, `plate`, `newOwner`, `{ onlyStored }` | boolean, error |
+| `SetOwner` | `owner`, `plate`, `newOwner`, `{ onlyStored }` | boolean, error (resets `co_owner`, `co_owner2` and `co_owner3` when the table has them) |
 | `TransferAll` | `fromOwner`, `toOwner` | number of vehicles moved |
 | `SetPlate` | `owner`, `plate`, `newPlate`, `{ onlyStored }` | boolean, error (also renames qb trunk and glovebox stashes) |
 | `SetProps` | `owner`, `plate`, `props`, `{ onlyStored }` | boolean, error (merges keys into the saved props) |
@@ -714,7 +714,7 @@ end
 | `GetRadio` | server | `playerId` | channel number, `0` or `false` |
 | `SetRadio` | server | `playerId`, `channel` | boolean, `0` leaves the radio |
 | `RadioCount` | server | `channel` | players on that channel |
-| `AddRadioCheck` | server | `from`, `to`, `fn(playerId, channel)` | `true` when the voice script enforces it. Channels from `from` to `to` let in only players for whom `fn` returns `true` |
+| `AddRadioCheck` | server | `from`, `to`, `fn(playerId, channel)` | `true` when the voice script checks every channel in the range, `false` when your script has to check joins too. Channels from `from` to `to` let in only players for whom `fn` returns `true` |
 | `GetRadio` | client | none | radio channel as a number, `0` when off, `false` without a voice resource |
 | `SetRadio` | client | `channel` | boolean, `0` leaves the radio |
 | `RadioEnabled` | client | `on` | `true`; pma-voice only lets a player talk on the radio while this is on |
@@ -730,7 +730,7 @@ Radio is the primary channel. A radio item script on top (mm_radio, qb-radio) ke
 
 Channels can have two decimals (`101.5`) on pma-voice. Other voice scripts only take whole channels, so `SetRadio(101.5)` joins 101 there and `GetRadio` returns whole numbers.
 
-`AddRadioCheck` guards police or EMS channels. On pma-voice it uses `addChannelCheck`, so it also stops joins from the voice script's own commands, every 0.01 when the range spans up to 50 channels and whole channels above that. With the `voice` hook it goes to `radioCheck = fn(from, to, allowed)`. On SaltyChat, YACA and mumble-voip it returns `false` and only `SetRadio` checks it. A check is removed when its resource stops.
+`AddRadioCheck` guards police or EMS channels. On pma-voice it uses `addChannelCheck`, so it also stops joins from the voice script's own commands. pma-voice looks up each exact channel, so fn_bridge adds a check every 0.01 when the range spans up to 50 channels. Above that it covers only whole channels and returns `false`, because a player can still join 101.5. With the `voice` hook it goes to `radioCheck = fn(from, to, allowed)`. On SaltyChat, YACA and mumble-voip it returns `false` and only `SetRadio` checks it. A check is removed when its resource stops.
 
 A radio script that keeps its own state (its own HUD, member list or access rules) takes over `SetRadio` with the `radio` hook on the server: `fn(playerId, channel)` returns `true` when it joined or left, `false` when it refused, or `nil` to let the voice script do it. Other scripts that set the radio (the fn_phone Radio app) then go through the radio script and its rules.
 
@@ -769,7 +769,7 @@ Values: `lang` (a language code, `''` follows the server), `clock` (`'24'`, `'12
 | `GetChar` | `key`, `default` | your script's value for the current character, or `default` |
 | `SetChar` | `key`, `value` | `true` when stored; `nil` clears it |
 
-`GetChar` and `SetChar` keep values per script and per character (`<resource>:<charId>:<key>`), for things like a radio preset or favourite emotes. `key` is up to 64 letters, digits, `_`, `.` or `-`, and a value up to 4 KB as JSON. Before a character loads they return `default` and `false`. The local client event `fn_bridge:charPrefs` (`charId`) fires when the player picks a character, so read your values again there.
+`GetChar` and `SetChar` keep values on the player's PC per script and per character (`<resource>:<charId>:<key>`), for things like a radio preset or favourite emotes. `key` is up to 64 letters, digits, `_`, `.` or `-`, and a value up to 4 KB as JSON. Before a character loads they return `default` and `false`. The local client event `fn_bridge:charPrefs` (`charId`) fires when the player picks a character, so read your values again there.
 
 ## FN_BRIDGE.RADIAL (client)
 
@@ -1160,6 +1160,7 @@ All namespaces exist on both sides. One with nothing behind it (like `TARGET` on
 - `onJobChange` fires on any job or grade change, with the same `job` table shape on every framework. `lastJob` is `nil` on the first change of a session.
 - `jobCountChanged` fires when a job's online count changes. A job switch fires it twice: once for the old job, once for the new one.
 - `onMoneyChange` has `operation` set to `add`, `remove` or `set`. A `set` replaces the balance, sends `delta` 0 and the new balance in `balance`. Add and remove leave `balance` empty.
+- `cuffChanged` follows qb and Qbox metadata, esx_policejob and the cuff state bags. It only informs, so check `INTERACT.IsCuffed(playerId)` before you allow anything.
 - `isDead` fires when `GlobalState.fn_isDead` changes.
 - `deathChanged` follows `DEATH.GetState()`, checked every 500 ms.
 - `notified` fires on the player's client for every `NOTIFY.Notify` (client or server side) and every framework `Notify`, before it is shown. `resource` is the script that sent it, or `nil` when unknown. A notification history can listen here and skip its own resource.

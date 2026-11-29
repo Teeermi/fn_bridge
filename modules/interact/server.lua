@@ -2,7 +2,7 @@ FN_INTERACT = {}
 
 local X = FN_INTERACT
 local Kinds = { cuff = true, ziptie = true, bag = true, escort = true, trunk = true, search = true, rob = true }
-local Cuffed = {}
+local Cuffed, CuffCheck = {}, nil
 local CuffBags = { 'isHandcuffed', 'IsHandcuffed', 'handcuffed', 'cuffed', 'isCuffed', 'IsCuffed' }
 
 local function Online(playerId)
@@ -103,6 +103,7 @@ X.Do = function(playerId, target, kind, on)
     if not fn then return false end
 
     local ok, done = pcall(fn, playerId, target, on, kind)
+    if kind == 'cuff' or kind == 'ziptie' then CuffCheck(target) end
 
     return ok and done ~= false
 end
@@ -130,7 +131,7 @@ end
 
 local CuffSeen, CuffAsked = {}, {}
 
-local function CuffCheck(playerId)
+CuffCheck = function(playerId)
     if not Online(playerId) then return end
     local cuffed = FN_INTERACT.IsCuffed(playerId) == true
     if cuffed == (CuffSeen[playerId] == true) then return end
@@ -138,7 +139,21 @@ local function CuffCheck(playerId)
     TriggerEvent('fn_bridge:cuffChanged', playerId, cuffed)
 end
 
--- The client only says "look again"; the server reads the cuff state itself.
+for _, key in ipairs(CuffBags) do
+    AddStateBagChangeHandler(key, nil, function(bagName)
+        local playerId = GetPlayerFromStateBagName(bagName)
+        if playerId and playerId ~= 0 then SetTimeout(0, function() CuffCheck(playerId) end) end
+    end)
+end
+
+AddEventHandler('qbx_core:server:onSetMetaData', function(key, _, _, playerId)
+    if key == 'ishandcuffed' then CuffCheck(playerId) end
+end)
+
+AddEventHandler('QBCore:Player:SetPlayerData', function(data)
+    if type(data) == 'table' then CuffCheck(data.source) end
+end)
+
 RegisterNetEvent('fn_bridge:cuffCheck', function()
     local playerId = source
     local now = GetGameTimer()
