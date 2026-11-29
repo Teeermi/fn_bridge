@@ -134,6 +134,7 @@ Finish = function()
     FN_BRIDGE.INTERACT = FN_INTERACT
     FN_BRIDGE.PREFS = FN_BRIDGE.UnavailableNamespace('PREFS', 'client side only', { 'Keys', 'Get', 'All', 'Set', 'GetChar', 'SetChar' })
     FN_BRIDGE.RADIAL = FN_BRIDGE.UnavailableNamespace('RADIAL', 'client side only', { 'Add', 'Remove' })
+    FN_BRIDGE.EMOTE = FN_BRIDGE.UnavailableNamespace('EMOTE', 'client side only', { 'IsPlaying', 'Cancel' })
     FN_BRIDGE.SOCIETY = Resolve('SOCIETY', FN_SOCIETY, FN_BRIDGE.SocietyContract, FN_BRIDGE.societyName or '_default')
 
     FN_FRAMEWORK.GetItemList = FN_FRAMEWORK.GetItemList or function() return {} end

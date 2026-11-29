@@ -780,6 +780,15 @@ Values: `lang` (a language code, `''` follows the server), `clock` (`'24'`, `'12
 
 Adds an entry to the radial menu the server runs: fn_hud, then qb-radialmenu, then ox_lib. `id` is yours and `Add` with the same `id` replaces the entry. `icon` is a Font Awesome name (`'walkie-talkie'`). Entries come back when the menu restarts and go away when your resource stops.
 
+## FN_BRIDGE.EMOTE (client)
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `IsPlaying` | none | `true` while the player plays an emote |
+| `Cancel` | none | `true` when it stopped an emote |
+
+Works with fn_emotes, rpemotes-reborn, rpemotes, scully_emotemenu and dpemotes forks that kept the rpemotes exports. Without any of them both return `false`. A hands up key can call `Cancel` first and raise hands only when it returns `false`.
+
 ## FN_BRIDGE.DEATH
 
 | Function | Side | Args | Returns |

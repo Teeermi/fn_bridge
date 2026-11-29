@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.4'
+version '1.7.5'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -41,6 +41,7 @@ client_scripts {
     'modules/interact/client.lua',
     'modules/prefs/client.lua',
     'modules/radial/client.lua',
+    'modules/emote/client.lua',
     'modules/target/ox_target/client.lua',
     'modules/target/qb-target/client.lua',
     'modules/inventory/ak47_inventory/client.lua',

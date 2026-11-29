@@ -1,5 +1,10 @@
 # fn_bridge changelog
 
+## 1.7.5 (2026-11-29)
+
+Added
+- EMOTE.IsPlaying() and EMOTE.Cancel() on the client. They work with fn_emotes, rpemotes-reborn, rpemotes, scully_emotemenu and dpemotes forks that kept the rpemotes exports. Cancel returns true when it stopped an emote.
+
 ## 1.7.4 (2026-11-29)
 
 Added
