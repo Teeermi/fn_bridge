@@ -14,7 +14,7 @@ fn_bridge sits between FIVENUTS scripts and your server. Our scripts talk to the
 | Society money | esx_addonaccount, qb-management, qb-banking, Renewed-Banking |
 | Garages | owned_vehicles, player_vehicles, ox_core vehicles, vRP, jg-advancedgarages and cd_garage columns |
 | Character select | ESX (esx_multicharacter mode), QBCore, QBox, ox_core |
-| Jail | xt-prison, qb-prison, pickle_prisons, esx_jail, esx-qalle-jail, esx_communityservice, your function |
+| Jail | fn_jail, xt-prison, qb-prison, pickle_prisons, esx_jail, esx-qalle-jail, esx_communityservice, your function |
 | Invoices | esx_billing, fn_business, your function |
 | Door locks | ox_doorlock, qb-doorlock, your function |
 | Clothing | illenium-appearance, fivem-appearance, qb-clothing, esx_skin, your function |

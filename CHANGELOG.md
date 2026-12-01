@@ -1,5 +1,14 @@
 # fn_bridge changelog
 
+## 1.7.9 (2026-12-01)
+
+Added
+- JAIL works with fn_jail and picks it before any other prison script, so sentences from fn_mdt land there with nothing to set.
+- HOUSING works with fn_housing and picks it first: homes, keys, locks, homes for sale, starter apartments, spawning back inside, and Give for houses and starters, offline too.
+
+Changed
+- With fn_dmv running, a new character on QBCore and QBox starts without a driving licence and gets it by passing the test. Without fn_dmv nothing changes.
+
 ## 1.7.8 (2026-12-01)
 
 Added

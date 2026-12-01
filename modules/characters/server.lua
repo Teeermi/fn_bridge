@@ -56,6 +56,10 @@ local function qb()
     return FN_FRAMEWORK.obj
 end
 
+local function qbMeta()
+    if GetResourceState('fn_dmv') == 'started' then return { licences = { id = true, driver = false, weapon = false } } end
+end
+
 local loaded = {}
 AddEventHandler('QBCore:Server:PlayerLoaded', function(p)
     local s = p and p.PlayerData and p.PlayerData.source
@@ -432,7 +436,7 @@ IMPL.qb = {
     end,
     create = function(src, num, d)
         loaded[src] = nil
-        if not qb().Player.Login(src, false, { cid = num, charinfo = qbCharinfo(num, d) }) then return nil end
+        if not qb().Player.Login(src, false, { cid = num, charinfo = qbCharinfo(num, d), metadata = qbMeta() }) then return nil end
         qbLoaded(src)
         local p = qb().Functions.GetPlayer(src)
         return p and p.PlayerData.citizenid
@@ -468,7 +472,7 @@ IMPL.qbx = {
     end,
     create = function(src, num, d)
         loaded[src] = nil
-        if not exports.qbx_core:Login(src, nil, { charinfo = qbCharinfo(num, d) }) then return nil end
+        if not exports.qbx_core:Login(src, nil, { charinfo = qbCharinfo(num, d), metadata = qbMeta() }) then return nil end
         waitFor(function() return loaded[src] end, 10000)
         local p = exports.qbx_core:GetPlayer(src)
         return p and p.PlayerData.citizenid

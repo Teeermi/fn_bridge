@@ -32,6 +32,11 @@ local function UserColumn(playerId, column, value)
 end
 
 local Adapters = {
+    { resource = 'fn_jail',
+        send = function(id, minutes, opts) return exports.fn_jail:Send(id, minutes, opts) end,
+        release = function(id, opts) return exports.fn_jail:Release(id, opts) end,
+        get = function(id) return exports.fn_jail:Time(id) end,
+        offline = function(key) return exports.fn_jail:Offline(key) end },
     { resource = 'xt-prison',
         send = function(id, minutes) return lib.callback.await('xt-prison:client:enterJail', id, minutes) == true end,
         release = function(id)

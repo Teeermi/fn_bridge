@@ -170,11 +170,11 @@ has no adapter for is plugged in once in `fn_bridge_custom` with `INVENTORY.*` h
 | Society money | esx_addonaccount, qb-management, qb-banking, Renewed-Banking |
 | Garages | owned_vehicles, player_vehicles, ox_core vehicles, vRP, jg-advancedgarages and cd_garage columns |
 | Character select | ESX (esx_multicharacter mode), QBCore, QBox, ox_core |
-| Jail | xt-prison, qb-prison, pickle_prisons, esx_jail, esx-qalle-jail, esx_communityservice, your function |
+| Jail | fn_jail, xt-prison, qb-prison, pickle_prisons, esx_jail, esx-qalle-jail, esx_communityservice, your function |
 | Invoices | esx_billing, fn_business, your function |
 | Door locks | ox_doorlock, qb-doorlock, your function |
 | Clothing | illenium-appearance, fivem-appearance, qb-clothing, esx_skin and skinchanger, your function |
-| Housing | qb-houses, qb-apartments, qbx_properties, ps-housing, esx_property, qs-housing, bcs_housing; handing out homes: bcs_housing, nolag_properties; your function |
+| Housing | fn_housing, qb-houses, qb-apartments, qbx_properties, ps-housing, esx_property, qs-housing, bcs_housing; handing out homes: bcs_housing, nolag_properties; your function |
 | Dispatch | fn_mdt, lb-tablet, ps-dispatch, cd_dispatch, qs-dispatch, tk_dispatch, fd_dispatch, wasabi_mdt, origen_police, bub-mdt, kartik-mdt, redutzu-mdt, piotreq_gpt, linden_outlawalert, emergencydispatch, your function |
 | Vehicle keys | qbx_vehiclekeys, qb-vehiclekeys, qs-vehiclekeys, Renewed-Vehiclekeys, MrNewbVehicleKeys, wasabi_carlock, mk_vehiclekeys, t1ger_keys, ak47_vehiclekeys, cd_garage, vehicles_keys, okokGarage, F_RealCarKeysSystem, mVehicle |
 | Fuel | the fuel state bag (ox_fuel and others), LegacyFuel, cdn-fuel, ps-fuel, lj-fuel, okokGasStation, ti_fuel, x-fuel, your function |

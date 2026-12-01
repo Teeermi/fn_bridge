@@ -60,6 +60,15 @@ end
 local qbLocked = {}
 
 local Providers = {
+    { resource = 'fn_housing', prefix = 'fnh',
+        list = function(key) return exports.fn_housing:List(key) end,
+        forSale = function() return exports.fn_housing:ForSale() end,
+        lock = {
+            get = function(id) return exports.fn_housing:IsLocked(id) == true end,
+            set = function(id, on, playerId) return exports.fn_housing:SetLocked(id, on, playerId) end,
+        },
+        resume = function(c) return exports.fn_housing:Resume(c.key or c.identifier or c.citizenid) end,
+        starters = function() return exports.fn_housing:Starters() end },
     { resource = 'qb-houses', prefix = 'qbh', list = function(key)
         local out = {}
         for _, r in ipairs(Query('SELECT ph.house, ph.citizenid, ph.keyholders, hl.label, hl.coords FROM player_houses ph LEFT JOIN houselocations hl ON hl.name = ph.house WHERE ph.citizenid = ? OR ' .. Contains('ph.keyholders'), { key, key })) do
@@ -349,6 +358,8 @@ FN_HOUSING.Prepare = function(id, key, coords)
 end
 
 local Givers = {
+    { resource = 'fn_housing', house = true, starter = true, offline = true,
+        give = function(playerId, home, key) return exports.fn_housing:Give(playerId, home, key) end },
     { resource = 'nolag_properties', starter = true, offline = true,
         give = function(_, _, key) return exports.nolag_properties:AddStarterApartment(key) end },
 }
