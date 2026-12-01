@@ -313,7 +313,7 @@ FN_BRIDGE.inventoryName = Config.InventorySystem ~= 'none' and DetectFrom(Invent
 FN_BRIDGE.notifyName = DetectFrom(NotifyOrder, Config.NotifySystem, 'framework', FrameworkAliases)
 FN_BRIDGE.helpTextName = DetectFrom(HelpTextOrder, Config.ShowHelpSystem, 'framework', FrameworkAliases)
 FN_BRIDGE.targetName = DetectFrom(TargetOrder, Config.TargetSystem, nil, nil, 'target', { 'none' })
-FN_BRIDGE.societyName = DetectFrom(SocietyOrder, Config.Society, nil, nil, 'society', { 'none', '_default' })
+FN_BRIDGE.societyName = DetectFrom(SocietyOrder, Config.Society, nil, nil, 'society', { 'none', '_default', 'fn_society' })
 
 Config.DebugPrint('framework detected:', FN_BRIDGE.frameworkName or 'none')
 Config.DebugPrint('inventory detected:', FN_BRIDGE.inventoryName or 'none, falling back to the framework')

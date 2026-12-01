@@ -296,6 +296,7 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `GetNetIdFromEntity` | `entity`, `timeout` | net id, or `false` |
 | `GetEntityFromNetId` | `netId`, `timeout` | entity, or `false` |
 | `GetFuel` | `vehicle` | fuel level (0 to 100) from the `fuel` hook or the vehicle's `fuel` state bag, or `nil` when neither knows it |
+| `SetFuel` | `vehicle`, `level` | `true` when the level (0 to 100) was set through the `setFuel` hook or the vehicle's `fuel` state bag, `false` for a missing vehicle or a bad level |
 
 **Client**
 
@@ -325,6 +326,8 @@ Config.Bridge = {
     seatbelt = function() return exports['my_seatbelt']:IsOn() end,
 }
 ```
+
+**SetFuel** calls the `setFuel` hook (`function(vehicle, level)` returning `true` or `false`) and otherwise writes the `fuel` state bag. fn_fuel provides both hooks.
 
 **GetFuel** asks the `fuel` hook first (`function(vehicle)` returning a number), then the `fuel` state bag on the vehicle (ox_fuel and most newer scripts), then LegacyFuel, cdn-fuel, ps-fuel, lj-fuel, okokGasStation, ti_fuel or x-fuel, and last the game value.
 
@@ -606,7 +609,7 @@ Some frameworks call their own inventory code, so scripts written for them miss 
 | `AddMoney` | `societyName`, `amount` | boolean |
 | `RemoveMoney` | `societyName`, `amount` | boolean |
 
-Works with esx_addonaccount, qb-management, qb-banking and Renewed-Banking, detected automatically. Pass the account name as your server uses it (esx_addonaccount adds `society_` itself). `amount` must be positive. `RemoveMoney` returns `false` when there isn't enough. With none of them running, calls return `false` (or `0` for `GetMoney`).
+Works with esx_addonaccount, qb-management, qb-banking and Renewed-Banking, detected automatically. Pass the account name as your server uses it (esx_addonaccount adds `society_` itself). `amount` must be positive. `RemoveMoney` returns `false` when there isn't enough. With none of them running, fn_bridge keeps the money in its own `fn_society` table (from `sql/install.sql`), gang accounts included. Withdrawals there are a single database update, so two at once can't take an account below zero. Without the table, calls return `false` (or `0` for `GetMoney`). A society resource always wins over the table, and `setr fn_bridge:society "fn_society"` forces the table.
 
 ## FN_BRIDGE.DISPATCH (server)
 

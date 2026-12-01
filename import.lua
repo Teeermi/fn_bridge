@@ -89,6 +89,14 @@ end
 
 FN_BRIDGE = bridge
 
+-- GetBridge does not wait for the fn_society table check, so this copy learns the society name when it ends.
+if bridge.societyPending and IsDuplicityVersion() then
+    AddEventHandler('fn_bridge/server/onSocietyReady', function(name)
+        bridge.societyName = name
+        bridge.societyPending = nil
+    end)
+end
+
 CreateThread(function()
     local own = OwnSettings()
     if own then bridge.Configure(own) end

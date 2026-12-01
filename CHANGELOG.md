@@ -1,5 +1,14 @@
 # fn_bridge changelog
 
+## 1.7.8 (2026-12-01)
+
+Added
+- Job and gang accounts now work on servers that have no society resource, like a plain Qbox. fn_bridge keeps the money in its own fn_society table. Import sql/install.sql again to create it, then restart fn_bridge. esx_addonaccount, qb-management, qb-banking and Renewed-Banking still win when they run.
+- HELPER.SetFuel(vehicle, level) on the server sets a vehicle's fuel through the setFuel hook, or through the fuel state bag when there is no hook. fn_fuel provides the hook.
+
+Fixed
+- With no society resource and no fn_society table, the society warning now says to import sql/install.sql first.
+
 ## 1.7.7 (2026-11-29)
 
 Fixed

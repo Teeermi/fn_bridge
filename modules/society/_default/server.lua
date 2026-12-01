@@ -3,7 +3,7 @@ if FN_BRIDGE.societyName then return end
 FN_SOCIETY = {}
 
 local function Warn(key)
-    print(('SOCIETY.%s is not supported by this resource: no society resource detected - install esx_addonaccount, qb-management or Renewed-Banking, or set Config.Society by hand'):format(key))
+    print(('SOCIETY.%s does nothing until you import sql/install.sql from fn_bridge and restart fn_bridge, or install esx_addonaccount, qb-management or Renewed-Banking.'):format(key))
 end
 
 FN_SOCIETY.GetMoney = function()

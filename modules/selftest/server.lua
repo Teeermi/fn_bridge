@@ -220,6 +220,27 @@ local function Tier19(framework, one)
         return after == before + 1 and removed and seen == -1 and S.GetMoney(job) == before, ('%s before %d after %d removed %s seen %s'):format(job, before, after, tostring(removed), tostring(seen))
     end)
 
+    Check('SOCIETY fn_society accounts', function()
+        local S = B.SOCIETY
+        if not B.societyName then return S.AddMoney('fnbsoc_a', 5) == false and S.GetMoney('fnbsoc_a') == 0, '_default, no fn_society table' end
+        if B.societyName ~= 'fn_society' then return 'skip', 'society resource ' .. B.societyName end
+
+        local job, gang = 'fnbsoc_' .. math.random(100000, 999999), 'fnbsocg_' .. math.random(100000, 999999)
+        local results = {}
+        local deposit = S.AddMoney(job, 100, 'fnb probe') and S.GetMoney(job) == 100
+        local withdraw = S.RemoveMoney(job, 40, 'fnb probe') and S.GetMoney(job) == 60
+        local over = S.RemoveMoney(job, 61, 'fnb probe') == false and S.GetMoney(job) == 60
+        for i = 1, 2 do CreateThread(function() results[i] = S.RemoveMoney(job, 50, 'fnb probe') end) end
+        local deadline = GetGameTimer() + 5000
+        while (results[1] == nil or results[2] == nil) and GetGameTimer() < deadline do Wait(10) end
+        local parallel = (results[1] == true) ~= (results[2] == true) and S.GetMoney(job) == 10
+        local gangOk = S.AddGangMoney(gang, 30) and S.GetGangMoney(gang) == 30 and S.GetMoney(gang) == 0
+            and S.RemoveGangMoney(gang, 31) == false and S.RemoveGangMoney(gang, 30) and S.GetGangMoney(gang) == 0
+        MySQL.update.await('DELETE FROM `fn_society` WHERE `name` IN (?, ?)', { job, 'gang:' .. gang })
+
+        return deposit and withdraw and over and parallel and gangOk, ('deposit %s withdraw %s over %s parallel %s/%s gang %s'):format(tostring(deposit), tostring(withdraw), tostring(over), tostring(results[1]), tostring(results[2]), tostring(gangOk))
+    end)
+
     Check('COINS guards', function()
         local CO = B.COINS
         if CO.Remove(nil, 5) ~= false or CO.Remove(1, 0) ~= false or CO.Add(-1, 5) ~= false or CO.Get(nil) ~= nil then return false, 'guards' end

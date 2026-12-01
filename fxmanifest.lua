@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.7'
+version '1.7.8'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -113,6 +113,7 @@ server_scripts {
     'modules/society/qb-banking/server.lua',
     'modules/society/esx_addonaccount/server.lua',
     'modules/society/_default/server.lua',
+    'modules/society/fn_society/server.lua',
     'modules/society/server.lua',
     'server.lua',
     'modules/update/server.lua',

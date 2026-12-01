@@ -16,3 +16,10 @@ CREATE TABLE IF NOT EXISTS `fn_logs` (
     KEY `idx_fn_logs_event` (`event`, `created_at`),
     KEY `idx_fn_logs_char` (`char_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `fn_society` (
+    `name` VARCHAR(80) NOT NULL,
+    `money` BIGINT NOT NULL DEFAULT 0,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

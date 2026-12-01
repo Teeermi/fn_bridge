@@ -157,6 +157,7 @@ Finish = function()
 
     isReady = true
     CreateThread(function()
+        while FN_BRIDGE.societyPending do Wait(100) end
         FN_BRIDGE.PrintBanner({
             { 'framework', FN_BRIDGE.frameworkName, FN_BRIDGE.IsFramework('standalone') and 'fallback' or 'ok' },
             { 'inventory', FN_BRIDGE.inventoryName or 'framework inventory', FN_BRIDGE.inventoryName and 'ok' or 'fallback' },

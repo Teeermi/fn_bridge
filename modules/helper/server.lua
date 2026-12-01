@@ -2,7 +2,7 @@ FN_HELPER = {
     Players = {}
 }
 
-for _, resource in ipairs({ 'LegacyFuel', 'cdn-fuel', 'ps-fuel', 'lj-fuel', 'okokGasStation', 'ti_fuel', 'x-fuel', 'ox_fuel', 'qbx_seatbelt', 'qb-smallresources', 'esx_cruisecontrol' }) do FN_KNOWN[resource] = 'helper' end
+for _, resource in ipairs({ 'LegacyFuel', 'cdn-fuel', 'ps-fuel', 'lj-fuel', 'okokGasStation', 'ti_fuel', 'x-fuel', 'ox_fuel', 'fn_fuel', 'qbx_seatbelt', 'qb-smallresources', 'esx_cruisecontrol' }) do FN_KNOWN[resource] = 'helper' end
 
 local savePrint = print
 FN_HELPER.print = function(...)
@@ -307,6 +307,22 @@ FN_HELPER.GetFuel = function(vehicle)
     local bag = Entity(vehicle).state.fuel
 
     return type(bag) == 'number' and bag or nil
+end
+
+FN_HELPER.SetFuel = function(vehicle, level)
+    level = tonumber(level)
+    if not vehicle or vehicle == 0 or not DoesEntityExist(vehicle) or not level or level ~= level then return false end
+    level = math.max(0.0, math.min(100.0, level + 0.0))
+
+    local hook = FN_BRIDGE.Setting('setFuel')
+    if FN_BRIDGE.Callable(hook) then
+        local ok, done = pcall(hook, vehicle, level)
+        if ok and done ~= nil then return done == true end
+    end
+
+    Entity(vehicle).state:set('fuel', level, true)
+
+    return true
 end
 
 FN_HELPER.GetIdentifiers = function(playerId)

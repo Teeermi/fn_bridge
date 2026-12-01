@@ -14,7 +14,7 @@ Older ESX versions won't work.
 
 Download the newest release from https://github.com/Teeermi/fn_bridge/releases/latest and put the `fn_bridge` folder in your resources. Don't rename it, our scripts look for it by name.
 
-Import `sql/install.sql` from the `fn_bridge` folder into your server's database (HeidiSQL, phpMyAdmin or `mysql < sql/install.sql`). It creates the `fn_logs` table for logs. Running it twice is safe.
+Import `sql/install.sql` from the `fn_bridge` folder into your server's database (HeidiSQL, phpMyAdmin or `mysql < sql/install.sql`). It creates the `fn_logs` table for logs and the `fn_society` table for job and gang money on servers without a society resource. Running it twice is safe.
 
 fn_bridge has no config file. To update, replace the whole folder: nothing you set lives in it.
 
@@ -72,7 +72,7 @@ setr fn_bridge:inventory "ox_inventory"
 | `fn_bridge:framework` | `auto` | Force `esx`, `qb`, `qbx`, `ox`, `vrp` or `standalone` |
 | `fn_bridge:inventory` | `auto` | Force an inventory, or `none` to use your framework's own |
 | `fn_bridge:target` | `auto` | `ox_target` or `qb-target` |
-| `fn_bridge:society` | `auto` | Which resource holds job money |
+| `fn_bridge:society` | `auto` | Which resource holds job money. With none installed, fn_bridge keeps it in the `fn_society` table |
 | `fn_bridge:notify` | `auto` | Which resource shows notifications |
 | `fn_bridge:helptext` | `auto` | Which resource shows help text |
 | `fn_bridge:charid` | identifier | The short character id, see below |
@@ -332,6 +332,7 @@ An inventory fn_bridge has no adapter for goes in the same way, with full names:
 | Banner says `framework standalone` on a server with a framework | Move `ensure fn_bridge` below your framework |
 | `xPlayer.<method> failed on this ESX build` | Your ESX is modified. Run `fnb_doctor` and send us its output |
 | `the ... adapter never finished loading` | Your framework didn't respond in 30 seconds. Check its own errors first |
+| `found no society resource and no fn_society table` | Import `sql/install.sql` into your database and restart fn_bridge. Until then job and gang accounts stay empty |
 | `LOG table fn_logs is missing` | Import `sql/install.sql` into your database. fn_bridge picks the table up on its own, no restart needed |
 | `gave up waiting for the bridge` | That script started before fn_bridge. Move `ensure fn_bridge` above it |
 | `setr fn_bridge:notify is "x" which nothing here implements` | Typo in `server.cfg`. The message lists valid values |
