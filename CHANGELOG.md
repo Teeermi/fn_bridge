@@ -1,5 +1,10 @@
 # fn_bridge changelog
 
+## 1.7.10 (2026-12-05)
+
+Added
+- Server event fn_bridge:logged fires after every accepted log with channel, event, playerId, the cleaned data and the resource that sent it. It is local to the server, so clients cannot fire it. fn_quests counts quest goals from it.
+
 ## 1.7.9 (2026-12-01)
 
 Added

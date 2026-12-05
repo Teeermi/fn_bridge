@@ -406,6 +406,7 @@ FN_LOG.Write = function(resource, channel, event, playerId, data, identity)
     local url = FN_LOG.Webhook(channel)
     if url then FN_LOG.Discord(url, FN_LOG.Embed(entry)) end
     Buffer(entry)
+    TriggerEvent('fn_bridge:logged', entry.channel, entry.event, entry.playerId, entry.data, entry.resource)
 
     return true
 end

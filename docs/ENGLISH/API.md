@@ -379,6 +379,8 @@ Wrong input never throws. fn_bridge drops it and prints one warning per resource
 FN_BRIDGE.LOG.Send('economy', 'shop.buy', playerId, { item = 'bread', count = 2, price = 24 })
 ```
 
+From 1.7.10 every accepted log also fires the server event `fn_bridge:logged` (`channel`, `event`, `playerId`, `data`, `resource`), with `data` already cleaned. It is a local `TriggerEvent`, never registered as a net event, so a client can't fake it. Listen with `AddEventHandler` to react to what other scripts log, the way fn_quests counts quest goals. Don't call `LOG.Send` from the handler for the same event, or it loops.
+
 `fn_logs` has `id`, `created_at` (`DATETIME(3)`), `resource`, `channel`, `event`, `server_id`, `char_id`, `char_name`, `license`, `x`, `y`, `z` and `data` (JSON), with indexes on `event, created_at` and `char_id, created_at`. The player columns are `NULL` when a log has no player. Create the table with `sql/install.sql`; fn_bridge doesn't create it.
 
 ## FN_BRIDGE.NOTIFY
@@ -1159,6 +1161,7 @@ All namespaces exist on both sides. One with nothing behind it (like `TARGET` on
 | `fn_bridge/server/onMoneyChange` | server | `playerId`, `account`, `delta`, `reason`, `operation`, `balance` (ESX, QBCore, QBox) |
 | `fn_bridge:characterLogout` | server | `playerId`, when the player left their character without leaving the server |
 | `fn_bridge:cuffChanged` | server | `playerId`, `cuffed` |
+| `fn_bridge:logged` | server | `channel`, `event`, `playerId`, `data`, `resource`, after every accepted `LOG.Send` (1.7.10+) |
 
 - `onJobChange` fires on any job or grade change, with the same `job` table shape on every framework. `lastJob` is `nil` on the first change of a session.
 - `jobCountChanged` fires when a job's online count changes. A job switch fires it twice: once for the old job, once for the new one.
