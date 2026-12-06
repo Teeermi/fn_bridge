@@ -128,17 +128,20 @@ Finish = function()
     FN_BRIDGE.JAIL = FN_JAIL
     FN_BRIDGE.BILLING = FN_BILLING
     FN_BRIDGE.COINS = FN_COINS
+    FN_BRIDGE.CRIME = FN_CRIME
+    FN_BRIDGE.GOV = FN_GOV
     FN_BRIDGE.STAFF = FN_STAFF
     FN_BRIDGE.DOORS = FN_DOORS
     FN_BRIDGE.APPEARANCE = FN_APPEARANCE
     FN_BRIDGE.INTERACT = FN_INTERACT
     FN_BRIDGE.PREFS = FN_BRIDGE.UnavailableNamespace('PREFS', 'client side only', { 'Keys', 'Get', 'All', 'Set', 'GetChar', 'SetChar' })
     FN_BRIDGE.RADIAL = FN_BRIDGE.UnavailableNamespace('RADIAL', 'client side only', { 'Add', 'Remove' })
+    FN_BRIDGE.HUD = FN_BRIDGE.UnavailableNamespace('HUD', 'client side only', { 'SetStatus', 'ClearStatus' })
     FN_BRIDGE.EMOTE = FN_BRIDGE.UnavailableNamespace('EMOTE', 'client side only', { 'IsPlaying', 'Cancel' })
     FN_BRIDGE.SOCIETY = Resolve('SOCIETY', FN_SOCIETY, FN_BRIDGE.SocietyContract, FN_BRIDGE.societyName or '_default')
 
     FN_FRAMEWORK.GetItemList = FN_FRAMEWORK.GetItemList or function() return {} end
-    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'VEHICLES', 'NOTIFY', 'HELPER', 'KEYS', 'CHARACTERS', 'DISPATCH', 'PHONE', 'MEDIA', 'HTTP', 'DEATH', 'HOUSING', 'SOCIETY', 'VOICE', 'WEATHER', 'JAIL', 'BILLING', 'COINS', 'STAFF', 'DOORS', 'APPEARANCE', 'INTERACT' }) do
+    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'VEHICLES', 'NOTIFY', 'HELPER', 'KEYS', 'CHARACTERS', 'DISPATCH', 'PHONE', 'MEDIA', 'HTTP', 'DEATH', 'HOUSING', 'SOCIETY', 'VOICE', 'WEATHER', 'JAIL', 'BILLING', 'COINS', 'CRIME', 'STAFF', 'DOORS', 'APPEARANCE', 'INTERACT' }) do
         FN_BRIDGE.Overridable(namespace, FN_BRIDGE[namespace])
     end
     GuardInventory(FN_BRIDGE.INVENTORY)
@@ -172,6 +175,8 @@ Finish = function()
             { 'jail', FN_JAIL.Name() or 'none detected', FN_JAIL.Name() and 'ok' or 'fallback' },
             { 'billing', FN_BILLING.Name() or 'none detected', FN_BILLING.Name() and 'ok' or 'fallback' },
             { 'coins', FN_COINS.Name() or 'none detected', FN_COINS.Name() and 'ok' or 'fallback' },
+            { 'crime', FN_CRIME.Name() or 'none detected', FN_CRIME.Name() and 'ok' or 'fallback' },
+            { 'gov', FN_GOV.Name() or 'none detected', FN_GOV.Name() and 'ok' or 'fallback' },
             { 'doors', FN_DOORS.Name() or 'none detected', FN_DOORS.Name() and 'ok' or 'fallback' },
             { 'clothing', FN_APPEARANCE.Name() or 'none detected', FN_APPEARANCE.Name() and 'ok' or 'fallback' },
             { 'radio', FN_VOICE.Name() or 'none detected', FN_VOICE.Name() and 'ok' or 'fallback' },

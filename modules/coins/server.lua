@@ -99,3 +99,67 @@ C.Add = function(playerId, amount, reason)
 
     return ok and done == true
 end
+
+local function Owner(player)
+    if type(player) == 'string' then return #player <= 128 and player or nil end
+    player = Online(player)
+    return player and Wallet(player) or nil
+end
+
+C.RankPerk = function(player, perk)
+    if type(perk) ~= 'string' then return nil end
+
+    local top = Top()
+    if top then return Call(top.value.RankPerk, player, perk) end
+    if not Builtin() then return nil end
+
+    local owner = Owner(player)
+    if not owner then return nil end
+    local ok, value = pcall(function() return exports[Shop]:getRankPerk(owner, perk) end)
+    if ok then return value end
+end
+
+C.Rank = function(player)
+    local rank
+    local top = Top()
+    if top then
+        rank = Call(top.value.Rank, player)
+    elseif Builtin() then
+        local owner = Owner(player)
+        if not owner then return nil end
+        local ok, value = pcall(function() return exports[Shop]:getRank(owner) end)
+        rank = ok and value or nil
+    end
+    if type(rank) ~= 'table' or type(rank.key) ~= 'string' or rank.key == '' then return nil end
+
+    return { key = rank.key, label = type(rank.label) == 'string' and rank.label ~= '' and rank.label or rank.key }
+end
+
+C.HasSubscription = function(player, sku)
+    if type(sku) ~= 'string' or sku == '' or #sku > 64 then return false end
+
+    local top = Top()
+    if top then return Call(top.value.HasSubscription, player, sku) == true end
+    if not Builtin() then return false end
+
+    local owner = Owner(player)
+    if not owner then return false end
+    local ok, has = pcall(function() return exports[Shop]:hasSubscription(owner, sku) end)
+
+    return ok and has == true
+end
+
+local function RankEvent(wallet, sku)
+    if type(wallet) ~= 'string' or type(sku) ~= 'string' or sku:sub(1, 5) ~= 'rank_' then return end
+    SetTimeout(500, function()
+        for _, id in ipairs(GetPlayers()) do
+            local playerId = tonumber(id)
+            if Wallet(playerId) == wallet then
+                TriggerEvent('fn_bridge:rankChanged', playerId)
+            end
+        end
+    end)
+end
+
+AddEventHandler('cs:sub:started', RankEvent)
+AddEventHandler('cs:sub:expired', RankEvent)

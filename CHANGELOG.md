@@ -1,5 +1,31 @@
 # fn_bridge changelog
 
+## 1.7.14 (2026-12-06)
+
+Added
+- COINS.Rank(player) gives the key and label of the player's CoinStore rank. Without a rank or without fn_itemshop it returns nil.
+- CRIME has RealPlate, OrgOfPlate, RealDocument, IsFakeDoc, Seize and UnlockTablet, so fn_mdt reads fake plates, forged documents, gang cars, court seizures and gang tablets through fn_bridge. Without fn_crime they return nil or false.
+- GOV.RecordIncome and GOV.RecordExpense write to the city ledger of fn_gov. Without it they return false. Another treasury script plugs in with FN_BRIDGE.Provide('gov', { RecordIncome, RecordExpense }).
+- GOV passes the name of the calling script, so the fn_gov ledger shows who wrote the entry.
+
+## 1.7.13 (2026-12-06)
+
+Added
+- CRIME.Heat(org, kind) adds heat to a criminal organisation for an event like bribe, and CRIME.Orgs() lists the organisations as name, label, tag and colour. Both go to fn_crime when it runs. Without it Heat returns false and Orgs returns nil, so fn_mdt can still record an exposed bribe.
+- COINS.HasSubscription(player, sku) tells whether a player has an active CoinStore subscription. Without a coin shop it returns false.
+- Another crime script plugs in with FN_BRIDGE.Provide('crime', { Heat = fn(org, kind), Orgs = fn() }).
+
+## 1.7.12 (2026-12-06)
+
+Added
+- HUD.SetStatus(id, { value, icon, tone }) and HUD.ClearStatus(id) on the client show a small bar from your script next to hunger and thirst in fn_hud, for things like driver fatigue. value is 0 to 100, icon a Font Awesome name and tone normal, warn, danger or critical. Without fn_hud both return false. Bars come back when fn_hud restarts and go away when your script stops.
+
+## 1.7.11 (2026-12-05)
+
+Added
+- COINS.RankPerk(player, perk) reads a perk of the player's CoinStore rank, such as character slots or extra weight. Without fn_itemshop it returns nil, so scripts keep their defaults.
+- Server event fn_bridge:rankChanged fires with the playerId when that player's rank starts, changes or runs out, so scripts can apply perks without a relog.
+
 ## 1.7.10 (2026-12-05)
 
 Added

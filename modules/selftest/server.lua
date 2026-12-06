@@ -244,7 +244,32 @@ local function Tier19(framework, one)
     Check('COINS guards', function()
         local CO = B.COINS
         if CO.Remove(nil, 5) ~= false or CO.Remove(1, 0) ~= false or CO.Add(-1, 5) ~= false or CO.Get(nil) ~= nil then return false, 'guards' end
+        if CO.HasSubscription(65000, 'fnb_none') ~= false or CO.HasSubscription(1, nil) ~= false or CO.HasSubscription('license:fnb_nobody', ('x'):rep(65)) ~= false then return false, 'subscription' end
+        if CO.Rank(nil) ~= nil or CO.Rank(65000) ~= nil or CO.Rank('license:fnb_nobody') ~= nil then return false, 'rank' end
         return true, tostring(CO.Name() or 'none')
+    end)
+
+    Check('GOV guards', function()
+        local G = B.GOV
+        if G.RecordIncome(nil, 5) ~= false or G.RecordIncome('fine', -5) ~= false or G.RecordExpense('fine_refund', 0 / 0) ~= false then return false, 'guards' end
+        if G.Name() == false then return select(2, G.RecordIncome('fine', 5)) == 'none', 'none' end
+        return G.RecordIncome('fnb_nokind', 5) == false, tostring(G.Name())
+    end)
+
+    Check('CRIME guards', function()
+        local CR = B.CRIME
+        if CR.Heat(nil, 'bribe') ~= false or CR.Heat('fnb_none', nil) ~= false or CR.Heat(-3, 'bribe') ~= false or CR.Heat(('x'):rep(65), 'bribe') ~= false then return false, 'guards' end
+        local orgs = CR.Orgs()
+        if CR.RealPlate(nil) ~= nil or CR.OrgOfPlate(('x'):rep(17)) ~= nil or CR.RealDocument('x') ~= nil or CR.IsFakeDoc(5) ~= false
+            or CR.Seize(nil, 'all') ~= false or CR.Seize('fnb_none', nil) ~= false or CR.UnlockTablet(nil) ~= nil then return false, 'mdt guards' end
+        if CR.Name() == false then
+            return orgs == nil and CR.Heat('fnb_none', 'bribe') == false and CR.RealPlate('FNB1') == nil and CR.Seize('fnb_none', 'all') == false, 'none'
+        end
+        if type(orgs) ~= 'table' then return false, 'orgs' end
+        for _, org in ipairs(orgs) do
+            if type(org.name) ~= 'string' or type(org.label) ~= 'string' then return false, 'org shape' end
+        end
+        return CR.Heat('fnb_none', 'fnb_nokind') == false, ('%s orgs %d'):format(tostring(CR.Name()), #orgs)
     end)
 
     Check('BILLING without a player', function()
@@ -323,7 +348,7 @@ local function Tier19(framework, one)
     end)
 end
 
-local Named = { dispatch = 'FN_DISPATCH', phone = 'FN_PHONE', keys = 'FN_KEYS', jail = 'FN_JAIL', billing = 'FN_BILLING', coins = 'FN_COINS', doors = 'FN_DOORS', voice = 'FN_VOICE', weather = 'FN_WEATHER', appearance = 'FN_APPEARANCE' }
+local Named = { dispatch = 'FN_DISPATCH', phone = 'FN_PHONE', keys = 'FN_KEYS', jail = 'FN_JAIL', billing = 'FN_BILLING', coins = 'FN_COINS', crime = 'FN_CRIME', gov = 'FN_GOV', doors = 'FN_DOORS', voice = 'FN_VOICE', weather = 'FN_WEATHER', appearance = 'FN_APPEARANCE' }
 local Ordered = { framework = true, inventory = true, notify = true, helpText = true, target = true, society = true }
 
 local function Active(area)
@@ -776,6 +801,11 @@ local function TierA()
                     and (B.DOORS.Get('fnbdoor') or {}).locked == true and B.DOORS.Get('fnb_nodoor') == nil
             end },
             { 'interact', function() return B.INTERACT.Has('cuff') == 'hook' end },
+            { 'crime', function()
+                local orgs = B.CRIME.Orgs() or {}
+                return B.CRIME.Name() == 'fnb_hooktest' and B.CRIME.Heat('fnbgang', 'bribe') == 12 and B.CRIME.Heat('fnbother', 'bribe') == false
+                    and #orgs == 1 and orgs[1].name == 'fnbgang' and orgs[1].label == 'Probe Gang'
+            end },
             { 'voice', function() return B.VOICE.Name() == 'hook' and B.VOICE.Mumble() == true and B.VOICE.RadioCount(7) == 3 end },
             { 'housing', function()
                 return B.HOUSING.IsLocked('fnbhome:1') == true and B.HOUSING.SetLocked('fnbhome:1', false) == false and B.HOUSING.IsLocked('fnbhome:1') == false
@@ -800,7 +830,7 @@ local function TierA()
 
         local released = FRAMEWORK.GetName(-7) ~= 'Hook Probe' and (FRAMEWORK.GetGang(-7) or {}).name ~= 'fnbprobe'
             and FN_BRIDGE.STAFF.Host('fnbprobejob') == nil and FN_BRIDGE.BILLING.Name() ~= 'fnb_hooktest'
-        for _, key in ipairs({ 'name', 'dispatch', 'garage', 'FRAMEWORK.GetGang', 'staff', 'billing', 'jail', 'doors', 'interact', 'voice', 'housing', 'phoneNumber', 'spawns' }) do
+        for _, key in ipairs({ 'name', 'dispatch', 'garage', 'FRAMEWORK.GetGang', 'staff', 'billing', 'jail', 'doors', 'interact', 'crime', 'voice', 'housing', 'phoneNumber', 'spawns' }) do
             released = released and FN_BRIDGE.Provider(key) ~= 'fnb_hooktest'
         end
 

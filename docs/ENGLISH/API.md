@@ -785,6 +785,15 @@ Values: `lang` (a language code, `''` follows the server), `clock` (`'24'`, `'12
 
 Adds an entry to the radial menu the server runs: fn_hud, then qb-radialmenu, then ox_lib. `id` is yours and `Add` with the same `id` replaces the entry. `icon` is a Font Awesome name (`'walkie-talkie'`). Entries come back when the menu restarts and go away when your resource stops.
 
+## FN_BRIDGE.HUD (client)
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `SetStatus` | `id`, `{ value, icon, tone }` | `true` when the HUD shows it |
+| `ClearStatus` | `id` | `true` when removed |
+
+Shows a small bar next to hunger and thirst in fn_hud, for a status of your script such as driver fatigue. `value` is 0 to 100, `icon` a Font Awesome name (`'bed'`) and `tone` one of `normal`, `warn`, `danger` or `critical` (red and pulsing). `id` is yours, up to 32 letters, digits, `_`, `.` or `-`, and `SetStatus` with the same `id` updates the bar. fn_hud shows up to 4 bars. Bars come back when fn_hud restarts and go away when your resource stops. Without fn_hud both return `false`, so keep your own fallback (a notification). The bar only shows something, so never let a script read it back as a fact.
+
 ## FN_BRIDGE.EMOTE (client)
 
 | Function | Args | Returns |
@@ -979,8 +988,43 @@ Premium coins from the server's coin shop, for scripts that sell something for c
 | `Remove` | `playerId`, `amount`, `reason` | `true`, or `false, error` |
 | `Add` | `playerId`, `amount`, `reason` | boolean |
 | `Provide` | `impl` | `true`; same as `FN_BRIDGE.Provide('coins', impl)` |
+| `RankPerk` | `playerId` or identifier, `perk` | the perk of the player's rank (`'charSlots'`, `'weightKg'`...), or `nil` without a rank shop (1.7.11+) |
+| `HasSubscription` | `playerId` or identifier, `sku` | `true` while the subscription is active, otherwise `false` (1.7.13+) |
+| `Rank` | `playerId` or identifier | `{ key, label }` of the player's rank, or `nil` without a rank or a rank shop (1.7.14+) |
 
-Without a provider the coins come from CoinStore (fn_itemshop) when it runs. Another coin shop plugs in from fn_bridge_custom with `FN_BRIDGE.Provide('coins', { Get = fn(playerId), Remove = fn(playerId, amount, reason), Add = fn(playerId, amount, reason) })`, where `Remove` returns `true` only when it took the coins. When `Name` is `false`, scripts treat coin prices as switched off. Errors: `'invalid'`, `'none'`, `'funds'`.
+Without a provider the coins come from CoinStore (fn_itemshop) when it runs. Another coin shop plugs in from fn_bridge_custom with `FN_BRIDGE.Provide('coins', { Get = fn(playerId), Remove = fn(playerId, amount, reason), Add = fn(playerId, amount, reason), RankPerk = fn(player, perk), HasSubscription = fn(player, sku), Rank = fn(player) })`, where `Remove` returns `true` only when it took the coins. When `Name` is `false`, scripts treat coin prices as switched off. Errors: `'invalid'`, `'none'`, `'funds'`.
+
+### CRIME (server)
+
+Criminal organisations, for scripts that react to crime. Added in 1.7.13.
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Name` | none | the providing resource, `'fn_crime'`, or `false` |
+| `Heat` | `org` (name or id), `kind` | the organisation's new heat, `true` when a provider gives no number, or `false` |
+| `Orgs` | none | `{ { name, label, tag, color } }`, or `nil` when no crime script runs |
+| `Provide` | `impl` | `true`; same as `FN_BRIDGE.Provide('crime', impl)` |
+| `RealPlate` | `plate` | the real plate behind a fake one, the same plate when it is not fake, or `nil` (1.7.14+) |
+| `OrgOfPlate` | `plate` | label of the organisation whose car has this plate, or `nil` (1.7.14+) |
+| `RealDocument` | `doc` (table) | the character id of the real owner of a forged document, or `nil` (1.7.14+) |
+| `IsFakeDoc` | `serial` | `true` when the crime script made the document (1.7.14+) |
+| `Seize` | `org`, `what` (`'account'`, `'base'` or `'all'`), `caseId` | `true` when the organisation lost it (1.7.14+) |
+| `UnlockTablet` | `serial`, `warrant` | table with what the gang tablet holds, or `nil` (1.7.14+) |
+
+`kind` is an event from the crime script's config, so a script never sends an amount. fn_crime has `capture`, `war`, `raid` and `bribe` in `heat.events`, and `Heat` returns `false` for an unknown kind or organisation. fn_mdt calls `Heat(org, 'bribe')` when internal affairs records an exposed bribe, and the other functions for plate readers, document scans, court seizures and cracked gang tablets. Another crime script plugs in with `FN_BRIDGE.Provide('crime', { Heat = fn(org, kind), Orgs = fn(), RealPlate = fn(plate), OrgOfPlate = fn(plate), RealDocument = fn(doc), IsFakeDoc = fn(serial), Seize = fn(org, what, caseId), UnlockTablet = fn(serial, warrant) })`.
+
+### GOV (server)
+
+The city treasury, for scripts that take money on behalf of the city. Added in 1.7.14.
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Name` | none | the providing resource, `'fn_gov'`, or `false` |
+| `RecordIncome` | `kind`, `amount`, `{ ref, note }` | an entry id or `true`, or `false, error` |
+| `RecordExpense` | `kind`, `amount`, `{ ref, note }` | an entry id, or `false, error` |
+| `Provide` | `impl` | `true`; same as `FN_BRIDGE.Provide('gov', impl)` |
+
+`kind` is a ledger kind from the treasury script, such as `fine` for income and `fine_refund` for an expense in fn_gov. The amount is rounded to whole dollars, `ref` is cut to 64 characters and `note` to 128. fn_mdt records speed camera fines that go to another account. Without a treasury script both return `false, 'none'`. Another one plugs in with `FN_BRIDGE.Provide('gov', { RecordIncome = fn(kind, amount, data), RecordExpense = fn(kind, amount, data) })`. Errors: `'invalid'`, `'none'`, `'failed'` or the treasury script's own reason.
 
 ### LEVELING (server)
 
@@ -1106,7 +1150,7 @@ fn_mdt now comes first in the list, before fn_phone: `exports.fn_mdt:alert(alert
 
 ### Hook keys added in 1.9
 
-`gang`, `duty`, `multijob`, `insurance` (`function(identifier) return { active, plan, expires, cover } end`), `jail`, `communityService`, `impound`, `gangAccount`, `societyAccount`, `billing`, `coins`, `staff`, `doors`, `interact`, `appearance` (client).
+`gang`, `duty`, `multijob`, `insurance` (`function(identifier) return { active, plan, expires, cover } end`), `jail`, `communityService`, `impound`, `gangAccount`, `societyAccount`, `billing`, `coins`, `crime` (1.7.13), `gov` (1.7.14), `staff`, `doors`, `interact`, `appearance` (client).
 
 ## Other bridge values
 
@@ -1161,6 +1205,7 @@ All namespaces exist on both sides. One with nothing behind it (like `TARGET` on
 | `fn_bridge/server/onMoneyChange` | server | `playerId`, `account`, `delta`, `reason`, `operation`, `balance` (ESX, QBCore, QBox) |
 | `fn_bridge:characterLogout` | server | `playerId`, when the player left their character without leaving the server |
 | `fn_bridge:cuffChanged` | server | `playerId`, `cuffed` |
+| `fn_bridge:rankChanged` | server | `playerId`, when the player's rank started, changed or ran out (1.7.11+). Read `COINS.RankPerk` again |
 | `fn_bridge:logged` | server | `channel`, `event`, `playerId`, `data`, `resource`, after every accepted `LOG.Send` (1.7.10+) |
 
 - `onJobChange` fires on any job or grade change, with the same `job` table shape on every framework. `lastJob` is `nil` on the first change of a session.
