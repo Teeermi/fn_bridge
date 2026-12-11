@@ -25,7 +25,7 @@ FN_INVENTORY.GetItemData = function(itemName)
     local item = Call('Items', itemName)
     if not item then return false end
 
-    return { name = itemName, label = item.label, description = item.description, image = item.image or ('nui://fn_inventory/html/images/' .. itemName .. '.webp') }
+    return { name = itemName, label = item.label, description = item.description, image = item.image or ('nui://fn_inventory/html/items/' .. itemName .. '.webp') }
 end
 
 FN_INVENTORY.GetPlayerItems = function()

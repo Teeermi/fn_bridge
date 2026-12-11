@@ -149,6 +149,50 @@ C.HasSubscription = function(player, sku)
     return ok and has == true
 end
 
+local function IsSku(item)
+    return type(item) == 'string' and #item <= 40 and item:match('^[%w_%-%.]+$') ~= nil
+end
+
+C.Price = function(item, step)
+    if Amount(item) then return Amount(item) end
+    if not IsSku(item) then return nil end
+
+    local top = Top()
+    if top then return Amount((Call(top.value.Price, item, step))) end
+    if not Builtin() then return nil end
+    local ok, price = pcall(function() return exports[Shop]:getSkuPrice(item, step) end)
+
+    return ok and Amount(price) or nil
+end
+
+C.Charge = function(playerId, item, ref, step)
+    playerId = Online(playerId)
+    if not playerId or type(ref) ~= 'string' or #ref > 64 or not ref:match('^[%w_%-%.:]+$') then return false, 'invalid' end
+    local price = C.Price(item, step)
+    if not price then return false, 'none' end
+
+    if IsSku(item) and not Amount(item) and not Top() then
+        local ok, done, result = pcall(function() return exports[Shop]:chargeSku(playerId, item, { step = step, ref = ref }) end)
+        if not ok then return false, 'error' end
+        if done == true then return true, tonumber(result and result.price) or price end
+        return false, result == 'insufficient' and 'funds' or tostring(result or 'error')
+    end
+
+    local done, why = C.Remove(playerId, price, ref)
+    if done then return true, price end
+    return false, why
+end
+
+C.Refund = function(playerId, item, ref, paid)
+    if IsSku(item) and not Amount(item) and not Top() then
+        if not Builtin() then return false end
+        local ok, done = pcall(function() return exports[Shop]:refundSku(item, ref) end)
+        return ok and done == true
+    end
+
+    return C.Add(playerId, paid, 'refund ' .. tostring(ref))
+end
+
 local function RankEvent(wallet, sku)
     if type(wallet) ~= 'string' or type(sku) ~= 'string' or sku:sub(1, 5) ~= 'rank_' then return end
     SetTimeout(500, function()

@@ -1,5 +1,18 @@
 # fn_bridge changelog
 
+## 1.7.16 (2026-12-11)
+
+Fixed
+- fn_inventory: item images load from html/items, where fn_inventory keeps them. Before, scripts showed empty icons.
+
+## 1.7.15 (2026-12-10)
+
+Added
+- COINS.Price, COINS.Charge and COINS.Refund let a script sell something for coins by SKU. The price stays in Config.Services of fn_itemshop, one charge per reference, and a refund works after the player left. A whole number works instead of a SKU on servers with another coin shop.
+
+Fixed
+- INVENTORY.DefineItems makes an item usable on QBCore when use is a table with a time and an animation, not only when it is true.
+
 ## 1.7.14 (2026-12-06)
 
 Added

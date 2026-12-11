@@ -987,12 +987,15 @@ Premium coins from the server's coin shop, for scripts that sell something for c
 | `Get` | `playerId` | balance, or `nil` |
 | `Remove` | `playerId`, `amount`, `reason` | `true`, or `false, error` |
 | `Add` | `playerId`, `amount`, `reason` | boolean |
+| `Price` | `item`, `step` | price in coins, or `nil`. `item` is a SKU from `Config.Services` of fn_itemshop or a whole number (1.7.15+) |
+| `Charge` | `playerId`, `item`, `ref`, `step` | `true, price`, or `false, error` (`'funds'`, `'none'`, `'invalid'`, `'suspended'`...). The same `ref` is charged once for a SKU (1.7.15+) |
+| `Refund` | `playerId`, `item`, `ref`, `paid` | boolean. A SKU charge comes back by its `ref`, also when the player left (1.7.15+) |
 | `Provide` | `impl` | `true`; same as `FN_BRIDGE.Provide('coins', impl)` |
 | `RankPerk` | `playerId` or identifier, `perk` | the perk of the player's rank (`'charSlots'`, `'weightKg'`...), or `nil` without a rank shop (1.7.11+) |
 | `HasSubscription` | `playerId` or identifier, `sku` | `true` while the subscription is active, otherwise `false` (1.7.13+) |
 | `Rank` | `playerId` or identifier | `{ key, label }` of the player's rank, or `nil` without a rank or a rank shop (1.7.14+) |
 
-Without a provider the coins come from CoinStore (fn_itemshop) when it runs. Another coin shop plugs in from fn_bridge_custom with `FN_BRIDGE.Provide('coins', { Get = fn(playerId), Remove = fn(playerId, amount, reason), Add = fn(playerId, amount, reason), RankPerk = fn(player, perk), HasSubscription = fn(player, sku), Rank = fn(player) })`, where `Remove` returns `true` only when it took the coins. When `Name` is `false`, scripts treat coin prices as switched off. Errors: `'invalid'`, `'none'`, `'funds'`.
+Without a provider the coins come from CoinStore (fn_itemshop) when it runs. Another coin shop plugs in from fn_bridge_custom with `FN_BRIDGE.Provide('coins', { Get = fn(playerId), Remove = fn(playerId, amount, reason), Add = fn(playerId, amount, reason), RankPerk = fn(player, perk), HasSubscription = fn(player, sku), Rank = fn(player), Price = fn(item, step) })`, where `Remove` returns `true` only when it took the coins. When `Name` is `false`, scripts treat coin prices as switched off. Errors: `'invalid'`, `'none'`, `'funds'`.
 
 ### CRIME (server)
 
