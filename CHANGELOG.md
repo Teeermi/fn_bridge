@@ -1,5 +1,14 @@
 # fn_bridge changelog
 
+## 1.7.18 (2026-12-12)
+
+Added
+- HELPER.CancelledHit(victim) tells APIAC that your script cancelled a weaponDamageEvent, so APIAC doesn't count the blocked hits as godmode. It does nothing when APIAC isn't running.
+- INVENTORY.OnGive(cb) runs before a player hands an item to another player on fn_inventory. Return false from cb to block it. fn_jail uses it to stop items passing during a visit.
+
+Fixed
+- INTERACT.Is and IsCuffed ask fn_crime through its server export when it runs. Before, they read only the isHandcuffed state bag, which a cheater can clear on their own player, so a cuffed player could open the inventory.
+
 ## 1.7.17 (2026-12-12)
 
 Fixed

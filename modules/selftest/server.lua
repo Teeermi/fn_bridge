@@ -327,10 +327,11 @@ local function Tier19(framework, one)
         return registered and added and count == 2 and removed and cleared and left == 0, ('reg %s add %s count %d rem %s clear %s left %d'):format(tostring(registered), tostring(added), count, tostring(removed), tostring(cleared), left)
     end)
 
-    Check('RegisterUsable, OnStash, OnShopBuy', function()
+    Check('RegisterUsable, OnStash, OnShopBuy, OnGive', function()
         local I = B.INVENTORY
         local usable = I.RegisterUsable('fnbprobe_item', function() return false end, function() end)
         local hooked = not B.IsInventory('ox_inventory') or (I.OnStash('fnbprobe_', function() end) and I.OnShopBuy(function() end))
+        hooked = hooked and (not B.IsInventory('fn_inventory') or I.OnGive(function() return false end) == true)
         if FN_STASH then FN_STASH.Release(B.resourceName) end
 
         local handler = I.RegisterUsable('fnbprobe_item', 'fnbprobe', function() return false end)

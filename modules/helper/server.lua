@@ -283,6 +283,13 @@ FN_HELPER.SetPlayerBucket = function(playerId, bucket)
     SetPlayerRoutingBucket(playerId, bucket)
 end
 
+-- APIAC counts hits that leave the victim untouched as godmode, so scripts that cancel weaponDamageEvent report them
+FN_HELPER.CancelledHit = function(victim)
+    if GetResourceState('APIAC') ~= 'started' then return false end
+    local ok, done = pcall(function() return exports.APIAC:cancelledHit(victim) end)
+    return ok and done == true
+end
+
 local Reported = {}
 
 RegisterNetEvent('fn_bridge/server/banPlayer', function(reason)

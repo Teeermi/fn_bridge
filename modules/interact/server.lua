@@ -19,6 +19,11 @@ local function Meta(playerId, key, value)
 end
 
 local function CuffedNow(target)
+    -- fn_crime keeps cuffs in its own server table; the isHandcuffed bag it sets can be overwritten by the client
+    if GetResourceState('fn_crime') == 'started' then
+        local ok, held = pcall(function() return exports.fn_crime:IsCuffed(target) end)
+        if ok and held == true then return true end
+    end
     local state = Player(target).state
     if Meta(target, 'ishandcuffed') == true then return true end
     for _, key in ipairs(CuffBags) do

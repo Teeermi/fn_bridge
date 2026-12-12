@@ -152,6 +152,20 @@ if Ox then
         return true
     end
 
+    I.OnGive = function(cb)
+        if OxRes ~= 'fn_inventory' or not FN_BRIDGE.Callable(cb) then return false end
+
+        local id = Export(OxRes, 'registerHook', 'giveItem', function(p)
+            local ok, allow = pcall(cb, { playerId = p.source, target = p.target, item = p.item, count = p.count })
+            if ok and allow == false then return false end
+        end, {})
+        if not id then return false end
+
+        Track(id)
+
+        return true
+    end
+
     I.OnShopBuy = function(cb)
         if not FN_BRIDGE.Callable(cb) then return false end
 

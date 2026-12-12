@@ -291,6 +291,7 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `GetPlayer` | `playerId` | `{ id, name, identifiers }`, or `nil` |
 | `BanPlayer` | `playerId` (or `{ license, identifiers, tokens, name }` for an offline player), `reason`, `details`, `duration` | the route that handled it (`'hook'`, `'APIAC:banPlayer'`, your `'resource:export'` or `'drop'`), or `false` when the player isn't online. An offline ban is still logged with route `offline`. A table returns `'hook'` or `'APIAC:banIdentifiers'` with the ban id, or `false` when no route bans offline players |
 | `BanRoute` | none | the route `fn_bridge:ban` points to right now |
+| `CancelledHit` | `victim` | `true` when APIAC took it. Call it each time your script cancels a `weaponDamageEvent`, so APIAC doesn't count the blocked hits as godmode. `false` when APIAC isn't running or is too old |
 | `IsAdmin` | `playerId` | `true` for the console, players in `fn_bridge:admins` (or `Config.Bridge.admins` of the calling script) and players with the `fn_bridge.admin` ACE |
 | `RegisterCommand` | `command`, `groups`, `callback`, `allowConsole`, `suggestions`, `deniedMessage` | nothing |
 | `GetNetIdFromEntity` | `entity`, `timeout` | net id, or `false` |
@@ -1081,10 +1082,11 @@ The server asks the host for a short lived upload link, so the API token never r
 | `OpenStash` | `playerId`, `id` | boolean, opens it on the player's screen (check access in your script first) |
 | `OnStash` | `prefix` (or `nil` for every stash), `cb` | `true` when hooked. `cb({ playerId, stash, action, item, count, metadata })`, `action` is `'put'` or `'take'` |
 | `OnShopBuy` | `cb` | `true` when hooked. `cb({ playerId, shop, item, count, price, currency })` |
+| `OnGive` | `cb` | `true` when hooked. `cb({ playerId, target, item, count })` runs before a player hands an item to another; return `false` to block it |
 | `RegisterUsable` | `itemName`, `predicate`, `onUse` (or `itemName`, `resourceName`, `handler`) | boolean |
 
 - Stashes: ox_inventory and qb-inventory (2.x exports); elsewhere `IsSupported` is `false`. `weight` in grams. The client can still open one with `OpenInventory('stash', id)`: ox_inventory checks `groups` and `owner` itself, and on qb-inventory and ps-inventory fn_bridge now opens only stashes registered with `RegisterStash` and checks `groups` (job or gang with a minimum grade) and `owner` (a character identifier). `OpenInventory('player', serverId)` there needs the target within 3 m.
-- `OnStash` and `OnShopBuy` use ox_inventory hooks; elsewhere they return `false`. Hooks end when your resource stops. Return nothing from `cb`, it only watches.
+- `OnStash` and `OnShopBuy` use ox_inventory hooks; elsewhere they return `false`. `OnGive` works with fn_inventory only and returns `false` elsewhere. Hooks end when your resource stops. Return nothing from `cb`, it only watches.
 - `RegisterUsable` lets several scripts share one item. fn_bridge registers the item once; on use it asks each script's `predicate(playerId, item)` in the order they registered and runs `onUse(playerId, item)` of the first that says `true`. With the second form, `handler(playerId, item)` does both and returns `true` when it took the use; `false` passes it to the next script. Example: one `tablet` item opens fn_mdt for police, fn_business for a company and fn_crime for a gang. Registering again from the same resource replaces its entry.
 
 ### DOORS (server)
@@ -1142,7 +1144,7 @@ Cuffs, bags, escorting and the like belong to the police or crime script the ser
 | `Has` | `kind` | `'hook'`, the resource that does it, or `false` |
 | `Do` | `playerId` (who acts), `target`, `kind`, `on` (`true` / `false`, toggles when `nil`) | boolean, `false` when nobody handles it, so your script does its own |
 | `Is` | `target`, `kind` | boolean |
-| `IsCuffed` | `playerId` | `true` when cuffed by a known police script or `IsPedHandcuffed` |
+| `IsCuffed` | `playerId` | `true` when cuffed by fn_crime (read from its server export), a known police script or `IsPedHandcuffed` |
 | `IsCuffed` (client) | none | `true` when the local player is cuffed: the `interact` hook's `isCuffed`, QBCore and Qbox `ishandcuffed`, the `isHandcuffed`, `IsHandcuffed`, `handcuffed`, `cuffed`, `isCuffed` or `IsCuffed` state bag, else `IsPedCuffed` |
 
 `kind`: `'cuff'`, `'ziptie'`, `'bag'`, `'escort'`, `'trunk'`, `'search'`, `'rob'`. Read: qb-policejob, qbx_police, esx_policejob (cuff, escort, search where they have it), search through the inventory resource. Hook `interact` = `{ cuff = fn(playerId, target, on), ..., is = fn(target, kind) }`, any subset; on the client `{ isCuffed = fn() }`.
