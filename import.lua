@@ -34,10 +34,19 @@ local function OwnSettings()
     return type(Config) == 'table' and type(Config.Bridge) == 'table' and Config.Bridge or nil
 end
 
+-- Grouped locales ({"ui": {"app": "..."}}) get dotted keys, so T('ui.app') finds them. LOCALES keeps its groups for NUI.
+local function Flatten(tbl, prefix, out)
+    for k, v in pairs(tbl) do
+        if type(v) == 'table' then Flatten(v, prefix .. k .. '.', out) else out[prefix .. k] = v end
+    end
+
+    return out
+end
+
 local function LoadLocales(bridge)
     local own = OwnSettings()
     local language = tostring(own and own.language or (bridge.HELPER and bridge.HELPER.GetLanguage()) or 'en'):lower()
-    bridge.LOCALES = {}
+    bridge.LOCALES, bridge.LOCALE_KEYS = {}, {}
 
     for _, code in ipairs(language == 'en' and { 'en' } or { language, 'en' }) do
         local raw = LoadResourceFile(resourceName, 'locales/'..code..'.json')
@@ -45,6 +54,7 @@ local function LoadLocales(bridge)
             local ok, value = pcall(json.decode, raw)
             if ok and type(value) == 'table' then
                 bridge.LOCALES = value
+                bridge.LOCALE_KEYS = Flatten(value, '', {})
                 return
             end
 
@@ -77,7 +87,7 @@ bridge.T = function(key, vars)
     if not bridge.LOCALES then LoadLocales(bridge) end
 
     local locales = bridge.LOCALES
-    local str = locales[key] or key
+    local str = locales[key] or bridge.LOCALE_KEYS[key] or key
     if vars then
         for k, v in pairs(vars) do
             str = str:gsub('{' .. k .. '}', tostring(v))

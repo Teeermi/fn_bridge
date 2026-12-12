@@ -416,6 +416,36 @@ local function Logging()
     end)
 end
 
+-- Runs import.lua against a fake bridge, so T is checked the way every fn_* script gets it.
+local function Locales()
+    Check('T reads grouped locale keys', function()
+        local fake = { version = '9.9.9', HELPER = { GetLanguage = function() return 'pl' end, print = function() end } }
+        local dict = { flat = 'Flat', ['ui.app'] = 'Dotted', ui = { app = 'Grouped', title = 'Hi {name}' }, key = { meter = 'Meter' } }
+        local files = { ['locales/pl.json'] = json.encode(dict) }
+        local env = setmetatable({
+            FN_BRIDGE = false,
+            Config = false,
+            GetCurrentResourceName = function() return 'fnb_probe' end,
+            LoadResourceFile = function(_, path) return files[path] end,
+            GetResourceMetadata = function() return nil end,
+            IsDuplicityVersion = function() return false end,
+            CreateThread = function() end,
+            exports = { fn_bridge = { GetBridge = function() return fake end } },
+        }, { __index = _G })
+        local chunk = assert(load(LoadResourceFile(GetCurrentResourceName(), 'import.lua'), '@import.lua', 't', env))
+        chunk()
+
+        local T = env.FN_BRIDGE.T
+        local got = { T('flat'), T('ui.app'), T('ui.title', { name = 'Ana' }), T('key.meter'), T('key.none') }
+        local want = { 'Flat', 'Dotted', 'Hi Ana', 'Meter', 'key.none' }
+        for i = 1, #want do
+            if got[i] ~= want[i] then return false, json.encode(got) end
+        end
+
+        return type(fake.LOCALES.ui) == 'table' and fake.LOCALES['key.meter'] == nil, 'LOCALES lost its groups'
+    end)
+end
+
 local function TierA()
     local framework = FN_BRIDGE.frameworkName
     local FRAMEWORK, VEHICLES = FN_BRIDGE.FRAMEWORK, FN_BRIDGE.VEHICLES
@@ -918,6 +948,7 @@ RegisterCommand('fnb_selftest', function(source, args)
     CreateThread(function()
         Adapters()
         Logging()
+        Locales()
         if playerId then TierB(playerId) else TierA() end
         print(('fnb_selftest %s: %d passed, %d failed, %d skipped'):format(FN_BRIDGE.frameworkName, Tally.pass, Tally.fail, Tally.skip))
     end)

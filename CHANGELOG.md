@@ -1,5 +1,10 @@
 # fn_bridge changelog
 
+## 1.7.17 (2026-12-12)
+
+Fixed
+- T finds keys inside grouped locale files, so T('ui.app') reads {"ui": {"app": "..."}}. Before, players saw the raw key in fn_exchange, fn_repo and fn_transport. Flat keys work as before and win over a group with the same name.
+
 ## 1.7.16 (2026-12-11)
 
 Fixed
