@@ -794,6 +794,12 @@ local function TierA()
         return first == false or first == 'hook' or D.Name(first) ~= first, ('%s, then %s'):format(tostring(first), tostring(first and D.Name(first)))
     end)
 
+    Check('DISPATCH sends nothing from a lawless zone (fn_warzone)', function()
+        if GetResourceState('fn_warzone') ~= 'started' then return 'skip', 'fn_warzone is not running' end
+        local L = FN_DISPATCH.Lawless
+        return L(vector3(500.0, 3200.0, 40.0)) and not L(vector3(0.0, 0.0, 70.0)), 'desert in, city out'
+    end)
+
     Check('MEDIA guards and spool', function()
         local M = FN_BRIDGE.MEDIA
         local urls = M.IsUrl('https://cdn.fivedock.dev/a/b.webp') and not M.IsUrl('http://x.y/a.webp') and not M.IsUrl('https://x.y/a b')
@@ -939,6 +945,176 @@ local function TierB(playerId)
     end)
 end
 
+local function Companion()
+    local C = FN_COMPANION
+    local saved = { on = C.on, secret = C.secret, kill = C.kill, limits = C.limits, owns = C.Owns, daily = GetConvar('fn_bridge:companion_transfer_daily', '50000') }
+    local key = string.rep('selftest', 5)
+    local ip = 'selftest-' .. math.random(100000000)
+    local self = GetCurrentResourceName()
+    local function sign(path, body, ts)
+        ts = ts or os.time()
+        local nonce = ('selftest%d%08d'):format(os.time(), math.random(0, 99999999))
+        local sig = exports[self]:companionSign(key, ('%d\n%s\n%s\n%s\n%s'):format(ts, 'POST', path, nonce, body))
+        return { method = 'POST', path = path, body = body, ip = ip, headers = { ['X-Fn-Timestamp'] = tostring(ts), ['X-Fn-Nonce'] = nonce, ['X-Fn-Signature'] = sig } }
+    end
+
+    Check('companion: a missing or short secret keeps it off', function()
+        local short = C.Configure(true, 'short')
+        local code = C.Handle(sign('/v1/actions', '{}'))
+        return short == false and C.on == false and code == 404, ('%s %s'):format(tostring(short), tostring(code))
+    end)
+    C.Configure(true, key)
+    C.kill = false
+
+    Check('companion: a bad signature gets 401', function()
+        local req = sign('/v1/actions', '{}')
+        req.headers['X-Fn-Signature'] = string.rep('0', 64)
+        local code = C.Handle(req)
+        return code == 401, code
+    end)
+    Check('companion: an old timestamp gets 401', function()
+        local code, body = C.Handle(sign('/v1/actions', '{}', os.time() - 120))
+        return code == 401 and body.code == 'time', code
+    end)
+    Check('companion: a signed request passes and a replayed nonce gets 409', function()
+        local req = sign('/v1/actions', '{}')
+        local code, body = C.Handle(req)
+        local again = C.Handle(req)
+        local listed = false
+        for _, id in ipairs(body.actions or {}) do listed = listed or id == 'bank.transfer' end
+        return code == 200 and listed and again == 409, ('%s %s'):format(tostring(code), tostring(again))
+    end)
+    Check('companion: the kill-switch command gives 503', function()
+        ExecuteCommand('fnb_companion off')
+        local code = C.Handle(sign('/v1/actions', '{}'))
+        ExecuteCommand('fnb_companion on')
+        local after = C.Handle(sign('/v1/actions', '{}'))
+        return code == 503 and after == 200, ('%s %s'):format(tostring(code), tostring(after))
+    end)
+    Check('companion: the rate limit gives 429', function()
+        C.limits = { ip = 2, key = 600, char = 30, action = 10 }
+        ip = 'selftest-rate-' .. math.random(100000000)
+        local a, b, c = C.Handle(sign('/v1/actions', '{}')), C.Handle(sign('/v1/actions', '{}')), C.Handle(sign('/v1/actions', '{}'))
+        C.limits = saved.limits
+        ip = 'selftest-' .. math.random(100000000)
+        return a == 200 and b == 200 and c == 429, ('%s %s %s'):format(a, b, c)
+    end)
+
+    local chars = GetResourceState('qbx_core') == 'started' and MySQL.query.await('SELECT `citizenid` FROM `players` ORDER BY `id` LIMIT 2') or {}
+    local A, B = chars[1] and chars[1].citizenid, chars[2] and chars[2].citizenid
+    local function body(t) return json.encode(t) end
+    local function bank(cid) return tonumber(exports.qbx_core:GetMoney(cid, 'bank')) or 0 end
+
+    Check('companion: a character from another Discord gets 403', function()
+        if not A then return 'skip', 'needs qbx_core and a character' end
+        local code = C.Handle(sign('/v1/accounts', body({ char = A, discord = 'discord:100000000000000001' })))
+        return code == 403, code
+    end)
+
+    Check('companion: bank.transfer is atomic, idempotent and capped per day', function()
+        if not B then return 'skip', 'needs qbx_core and two characters' end
+        C.Owns = function() return true end
+        local a0, b0 = bank(A), bank(B)
+        local rid = 'selftest-' .. math.random(100000000)
+        local function transfer(id, amount)
+            return C.Handle(sign('/v1/action', body({ char = A, discord = '100000000000000001', id = id, action = 'bank.transfer', args = { to = B, amount = amount } })))
+        end
+        SetConvar('fn_bridge:companion_transfer_daily', '2000000000')
+        local poor, poorBody = transfer(rid .. 'x', a0 + 1)
+        local noChange = bank(A) == a0 and bank(B) == b0
+        local ok = transfer(rid, 1)
+        local dup = transfer(rid, 1)
+        local moved = bank(A) == a0 - 1 and bank(B) == b0 + 1
+        SetConvar('fn_bridge:companion_transfer_daily', '1')
+        local capped, cappedBody = transfer(rid .. 'y', 1)
+        SetConvar('fn_bridge:companion_transfer_daily', saved.daily)
+        local still = bank(A) == a0 - 1 and bank(B) == b0 + 1
+        if moved then
+            C.Money(B, 1, false)
+            C.Money(A, 1, true)
+        end
+        C.Owns = saved.owns
+        return poor == 422 and poorBody.code == 'funds' and noChange and ok == 200 and dup == 409 and moved and capped == 422 and cappedBody.code == 'limit' and still,
+            ('poor %s/%s same %s ok %s dup %s moved %s cap %s/%s'):format(poor, tostring(poorBody.code), tostring(noChange), ok, dup, tostring(moved), capped, tostring(cappedBody.code))
+    end)
+
+    Check('companion: money waits while qbx loads or saves either side (423, nothing moves)', function()
+        if not B then return 'skip', 'needs qbx_core and two characters' end
+        C.Owns = function() return true end
+        SetConvar('fn_bridge:companion_transfer_daily', '2000000000')
+        local joining = C.Joining
+        local was = MySQL.scalar.await("SELECT COALESCE(DATE_FORMAT(`last_logged_out`, '%Y-%m-%d %H:%i:%s'), '') FROM `players` WHERE `citizenid` = ?", { B })
+        local a0, b0 = bank(A), bank(B)
+        local rid = 'selftest-' .. math.random(100000000)
+        local function transfer(n)
+            return C.Handle(sign('/v1/action', body({ char = A, discord = '100000000000000001', id = rid .. n, action = 'bank.transfer', args = { to = B, amount = 1 } })))
+        end
+        local function same(a, b) return bank(A) == a and bank(B) == b end
+        local later = os.time() + 86400
+
+        C.Unloading({ PlayerData = { citizenid = A, lastLoggedOut = later } })
+        local sender, s1 = transfer('s'), same(a0, b0)
+        C.saving[A] = nil
+        C.Unloading({ PlayerData = { citizenid = B, lastLoggedOut = later } })
+        local receiver, s2 = transfer('r'), same(a0, b0)
+        MySQL.update.await('UPDATE `players` SET `last_logged_out` = ? WHERE `citizenid` = ?', { C.saving[B], B })
+        local landed, s3, cleared = transfer('l'), same(a0 - 1, b0 + 1), C.saving[B] == nil
+        C.Joining = function() return true end
+        local lobby, s4 = transfer('j'), same(a0 - 1, b0 + 1)
+        C.Joining = joining
+        local nobody = C.Joining('license:selftest') == false
+
+        if landed == 200 then
+            C.Money(B, 1, false)
+            C.Money(A, 1, true)
+        end
+        MySQL.update.await("UPDATE `players` SET `last_logged_out` = NULLIF(?, '') WHERE `citizenid` = ?", { was or '', B })
+        C.saving[A], C.saving[B], C.Owns = nil, nil, saved.owns
+        return sender == 423 and receiver == 423 and landed == 200 and lobby == 423 and s1 and s2 and s3 and s4 and cleared and nobody,
+            ('sender %s/%s receiver %s/%s landed %s/%s/%s lobby %s/%s nobody %s'):format(sender, tostring(s1), receiver, tostring(s2), landed, tostring(s3), tostring(cleared), lobby, tostring(s4), tostring(nobody))
+    end)
+
+    Check('companion: a refund that could not land waits in the ledger and lands once the account is free', function()
+        if not A then return 'skip', 'needs qbx_core and a character' end
+        local rid = 'selftest-' .. math.random(100000000)
+        local id = MySQL.insert.await("INSERT INTO `fn_companion_actions` (`request_id`, `char_id`, `action`, `status`) VALUES (?, ?, 'bank.transfer', 'failed')", { rid, A })
+        local a0 = bank(A)
+        local owed = C.Owe(A, 3, rid) and not C.Owe(A, 3, rid)
+        C.Unloading({ PlayerData = { citizenid = A, lastLoggedOut = os.time() + 86400 } })
+        C.Refunds()
+        local waited = bank(A) == a0
+        C.saving[A] = nil
+        C.Refunds()
+        C.Refunds()
+        local landed = bank(A) == a0 + 3
+        local status = MySQL.scalar.await('SELECT `status` FROM `fn_companion_actions` WHERE `request_id` = ?', { '~' .. id })
+        if bank(A) > a0 then C.Money(A, bank(A) - a0, false) end
+        MySQL.update.await('DELETE FROM `fn_companion_actions` WHERE `request_id` IN (?, ?)', { rid, '~' .. id })
+        return owed and waited and landed and status == 'done', ('owed %s waited %s landed %s status %s'):format(tostring(owed), tostring(waited), tostring(landed), tostring(status))
+    end)
+
+    Check('companion: CharacterBank adds, takes only what is there and waits on a save', function()
+        if not A then return 'skip', 'needs qbx_core and a character' end
+        local x = exports[self]
+        local a0 = bank(A)
+        local junk = select(2, x:CharacterBank(A, 0 / 0)) == 'input' and select(2, x:CharacterBank(A, 0)) == 'input' and select(2, x:CharacterBank(A, 1.5)) == 'input'
+            and select(2, x:CharacterBank(A, math.huge)) == 'input' and select(2, x:CharacterBank(1, 5)) == 'input' and select(2, x:CharacterBank(A, '5')) == 'input'
+        local add = x:CharacterBank(A, 7, 'selftest') == true and bank(A) == a0 + 7
+        local poor = select(2, x:CharacterBank(A, -(a0 + 8))) == 'funds' and bank(A) == a0 + 7
+        C.Unloading({ PlayerData = { citizenid = A, lastLoggedOut = os.time() + 86400 } })
+        local wait = select(2, x:CharacterBank(A, -7)) == 'busy' and bank(A) == a0 + 7
+        C.saving[A] = nil
+        local take = x:CharacterBank(A, -7, 'selftest') == true and bank(A) == a0
+        return junk and add and poor and wait and take, ('junk %s add %s poor %s busy %s take %s'):format(tostring(junk), tostring(add), tostring(poor), tostring(wait), tostring(take))
+    end)
+
+    C.Owns, C.limits, C.kill = saved.owns, saved.limits, saved.kill
+    C.on, C.secret = saved.on, saved.secret
+    SetConvar('fn_bridge:companion_transfer_daily', saved.daily)
+    pcall(MySQL.update.await, "DELETE FROM `fn_companion_actions` WHERE `request_id` LIKE 'selftest-%'")
+    pcall(MySQL.update.await, "DELETE FROM `fn_bridge_nonces` WHERE `nonce` LIKE 'selftest%'")
+end
+
 RegisterCommand('fnb_selftest', function(source, args)
     if source ~= 0 then return end
     if not FN_BRIDGE.IsReady() then return print('fn_bridge is not ready yet') end
@@ -947,6 +1123,10 @@ RegisterCommand('fnb_selftest', function(source, args)
     local playerId = tonumber(args[1])
 
     CreateThread(function()
+        if args[1] == 'companion' then
+            Companion()
+            return print(('fnb_selftest companion: %d passed, %d failed, %d skipped'):format(Tally.pass, Tally.fail, Tally.skip))
+        end
         Adapters()
         Logging()
         Locales()

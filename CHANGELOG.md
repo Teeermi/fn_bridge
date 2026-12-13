@@ -1,5 +1,62 @@
 # fn_bridge changelog
 
+## 1.7.19 to 1.7.24 in short
+
+Changes since 1.7.18, the last public release. Details per version are below.
+
+- Companion bridge, off by default. A signed HTTP endpoint lets a web dashboard read a character's money, business, market prices, auctions and org, and run economic actions while the player is offline. Setup is in docs/ENGLISH/companion.md.
+- Companion bank transfers work offline on Qbox and between online players on other frameworks. The receiver is checked before the sender pays. If the sender's refund fails, it is retried every 5 minutes until it is paid.
+- On Qbox, money for a character that is loading or saving is refused with busy. Logging in or out during an offline transfer can no longer duplicate money.
+- New exports: CharacterBank (bank money by citizen id, online or offline), CompanionAction (scripts add their own companion actions) and DiscordNotify (a Discord DM through FiveBot, limited per kind).
+- HUD.SetStatus can show a bar in steps from 0 to 10.
+- Dispatch alerts from inside the fn_warzone lawless zone are dropped.
+
+To update, import sql/install.sql again. It adds the fn_bridge_nonces and fn_companion_actions tables. Scripts that already use fn_bridge need no changes.
+
+## 1.7.24 (2026-12-13)
+
+Added
+- HUD.SetStatus passes steps (0 to 10) on to fn_hud, so a bar can show levels.
+
+Fixed
+- Companion bank.transfer: when the receiver could not be paid and the sender's refund failed too, the money was gone and only a log line remained. The refund now waits in fn_companion_actions and is paid within 5 minutes, as soon as Qbox is not saving that character.
+
+## 1.7.23 (2026-12-13)
+
+Added
+- FN_BRIDGE.DISCORD.Notify and the DiscordNotify export: send a player a Discord DM by server id or character id, online or offline. Kinds: loan_due, loan_overdue and business_idle. It goes through FiveBot's fivebot_bridge (a version with sendDM). Without it, nothing is sent and nothing breaks. One character gets each kind at most once a day, business_idle once every 3 days.
+
+## 1.7.22 (2026-12-13)
+
+Added
+- CharacterBank export: adds or takes bank money for a character by citizen id, online or offline. It returns true, or false with input, busy, funds, offline or failed. On Qbox it uses the bridge's save guard, so a character that is loading or saving gets busy and nothing moves.
+- Companion bridge: /v1/loans and a loans section in /v1/state, filled by fn_repo 1.1.0.
+
+Fixed
+- Companion logs (companion.transfer, companion.refund_failed and the flood warnings) show fn_bridge in the resource column. Before, they showed oxmysql.
+- bank.transfer between online characters works on every framework fn_bridge supports. Before, it worked only on Qbox and ESX.
+
+## 1.7.21 (2026-12-13)
+
+Fixed
+- Companion bridge on Qbox: money for a character that Qbox is loading or saving, or whose account sits in character selection, is refused with 423 `busy` instead of being written next to the cached copy. Before, logging in or out during an offline transfer could overwrite the new balance and duplicate money.
+- bank.transfer checks the receiver before taking the sender's money. A failed refund is logged as companion.refund_failed on the economy channel.
+
+## 1.7.20 (2026-12-13)
+
+Added
+- Companion bridge: a signed HTTP endpoint for a web dashboard to read a character's balances, business, market prices, auctions and org, and to run economic actions while the player is offline. Off by default; it needs fn_bridge:companion true and a secret of at least 32 characters. Setup, signing and endpoints are in docs/ENGLISH/companion.md.
+- CompanionAction export: other scripts register actions with argument checks, a permission check and a handler. Each request id runs once and is stored in fn_companion_actions.
+- bank.transfer action: bank money between characters, offline on Qbox, with a daily cap (fn_bridge:companion_transfer_daily) and an economy log.
+- fnb_companion on, off and reload console command. Off turns every request into 503.
+- fnb_selftest companion checks signatures, replays, the time window, the kill switch, rate limits, ownership and the transfer.
+- New tables fn_bridge_nonces and fn_companion_actions in sql/install.sql.
+
+## 1.7.19 (2026-12-12)
+
+Added
+- DISPATCH.Send drops alerts from inside the fn_warzone lawless zone, for every MDT and dispatch script.
+
 ## 1.7.18 (2026-12-12)
 
 Added

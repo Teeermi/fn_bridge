@@ -50,6 +50,13 @@ FN_DISPATCH.Name = function(skip)
     return false
 end
 
+-- A lawless zone (fn_warzone) sends nothing to the police, whatever MDT the server runs.
+FN_DISPATCH.Lawless = function(coords)
+    if GetResourceState('fn_warzone') ~= 'started' then return false end
+    local ok, inside = pcall(function() return exports['fn_warzone']:IsInside(coords) end)
+    return ok and inside == true
+end
+
 FN_DISPATCH.Send = function(playerId, alert)
     playerId = tonumber(playerId)
     local resource = FN_DISPATCH.Name(GetInvokingResource())
@@ -57,7 +64,8 @@ FN_DISPATCH.Send = function(playerId, alert)
 
     local ped = GetPlayerPed(playerId)
     local coords = alert.coords or (ped ~= 0 and GetEntityCoords(ped))
-    if not coords then return false end
+    if not coords or type(coords.x) ~= 'number' then return false end
+    if FN_DISPATCH.Lawless(vector3(coords.x, coords.y, coords.z)) then return false end
 
     local jobs = type(alert.jobs) == 'table' and alert.jobs or { type(alert.jobs) == 'string' and alert.jobs or 'police' }
     local clean = {

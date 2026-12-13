@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.18'
+version '1.7.24'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -97,6 +97,9 @@ server_scripts {
     'modules/appearance/server.lua',
     'modules/interact/server.lua',
     'modules/media/spool.js',
+    'modules/companion/crypto.js',
+    'modules/companion/server.lua',
+    'modules/discord/server.lua',
     'modules/setup/server.lua',
     'modules/inventory/ak47_inventory/server.lua',
     'modules/inventory/tgiann-inventory/server.lua',

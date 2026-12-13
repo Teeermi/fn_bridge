@@ -417,6 +417,7 @@ FN_BRIDGE.ServerOnly = {
     STAFF = { 'Host', 'Call', 'Unban', 'Bans', 'Inventory', 'Exempt' },
     DOORS = { 'Name', 'List', 'Get', 'IsLocked', 'SetLocked', 'Allow' },
     HTTP = { 'Header', 'Tunnel', 'Origin' },
+    DISCORD = { 'Notify' },
     WEATHER = { 'Name', 'Weather', 'Time', 'OnWeather', 'SetWeather', 'SetTime' },
 }
 

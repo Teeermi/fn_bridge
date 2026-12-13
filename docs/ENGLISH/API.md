@@ -790,10 +790,10 @@ Adds an entry to the radial menu the server runs: fn_hud, then qb-radialmenu, th
 
 | Function | Args | Returns |
 | --- | --- | --- |
-| `SetStatus` | `id`, `{ value, icon, tone }` | `true` when the HUD shows it |
+| `SetStatus` | `id`, `{ value, icon, tone, steps }` | `true` when the HUD shows it |
 | `ClearStatus` | `id` | `true` when removed |
 
-Shows a small bar next to hunger and thirst in fn_hud, for a status of your script such as driver fatigue. `value` is 0 to 100, `icon` a Font Awesome name (`'bed'`) and `tone` one of `normal`, `warn`, `danger` or `critical` (red and pulsing). `id` is yours, up to 32 letters, digits, `_`, `.` or `-`, and `SetStatus` with the same `id` updates the bar. fn_hud shows up to 4 bars. Bars come back when fn_hud restarts and go away when your resource stops. Without fn_hud both return `false`, so keep your own fallback (a notification). The bar only shows something, so never let a script read it back as a fact.
+Shows a small bar next to hunger and thirst in fn_hud, for a status of your script such as driver fatigue. `value` is 0 to 100, `icon` a Font Awesome name (`'bed'`) and `tone` one of `normal`, `warn`, `danger` or `critical` (red and pulsing). `steps` (0 to 10, optional, 1.7.24+) splits the bar into that many levels. `id` is yours, up to 32 letters, digits, `_`, `.` or `-`, and `SetStatus` with the same `id` updates the bar. fn_hud shows up to 4 bars. Bars come back when fn_hud restarts and go away when your resource stops. Without fn_hud both return `false`, so keep your own fallback (a notification). The bar only shows something, so never let a script read it back as a fact.
 
 ## FN_BRIDGE.EMOTE (client)
 
@@ -862,6 +862,20 @@ if url then
     -- save url, keep file to call Delete later
 end
 ```
+
+## FN_BRIDGE.DISCORD (server)
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Notify` | `target`, `kind`, `data` | `true`, or `false` and `'input'`, `'nobot'`, `'nodiscord'`, `'limit'` or `'failed'` |
+
+- `target`: a server id or a character id. Offline characters work on Qbox (`users.discord`) and with fn_admin.
+- `kind`: `'loan_due'`, `'loan_overdue'` or `'business_idle'`. `data`: `amount` (whole number), `at` (unix time)
+  and `name` (up to 64 characters). FiveBot writes the message in the player's server language.
+- The DM goes through FiveBot (`fivebot_bridge`). Without it, `Notify` returns `false, 'nobot'` and does nothing else.
+- One character gets each kind at most once a day, `business_idle` once every 3 days. FiveBot adds its own limits
+  and a button that turns the DMs off.
+- Also an export: `exports.fn_bridge:DiscordNotify(target, kind, data)`.
 
 ## FN_BRIDGE.HTTP (server)
 

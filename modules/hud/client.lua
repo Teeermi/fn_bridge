@@ -18,7 +18,7 @@ FN_HUD.SetStatus = function(id, data)
     if type(id) ~= 'string' or not id:match('^[%w_%.%-]+$') or #id > 32 or type(data) ~= 'table' then return false end
     local resource = GetInvokingResource() or GetCurrentResourceName()
     local key = resource .. ':' .. id
-    Items[key] = { resource = resource, data = { value = data.value, icon = data.icon, tone = data.tone } }
+    Items[key] = { resource = resource, data = { value = data.value, icon = data.icon, tone = data.tone, steps = data.steps } }
 
     return Push(key, Items[key])
 end
