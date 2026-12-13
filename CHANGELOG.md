@@ -1,5 +1,10 @@
 # fn_bridge changelog
 
+## 1.7.25 (2026-12-13)
+
+Fixed
+- Companion refunds: a refund that threw an error stayed in paying and was never retried, and 50 rows that kept failing could hold back newer ones. Each refund now runs on its own and goes back to the queue when it fails, and the queue is read in id order. A refund left in paying by a restart is not paid again: it is logged once as companion.refund_unknown for a person to check.
+
 ## 1.7.19 to 1.7.24 in short
 
 Changes since 1.7.18, the last public release. Details per version are below.

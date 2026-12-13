@@ -412,13 +412,35 @@ function C.Owe(cid, amount, rid)
     return MySQL.update.await("INSERT IGNORE INTO `fn_companion_actions` (`request_id`, `char_id`, `action`, `amount`, `status`) VALUES (?, ?, 'bank.refund', ?, 'pending')", { '~' .. id, cid, amount }) == 1
 end
 
+-- settle[id]: this runtime claimed the row; true = paid, false = not paid. The row leaves 'paying' only through it,
+-- so a failed status write is finished next round and a refund is never paid twice.
+local settle, unknown, cursor = {}, {}, 0
+
+local function refund(r)
+    if settle[r.id] == nil then
+        if MySQL.update.await("UPDATE `fn_companion_actions` SET `status` = 'paying' WHERE `id` = ? AND `status` = 'pending'", { r.id }) ~= 1 then return end
+        settle[r.id] = false
+        local ok, paid = pcall(C.Money, r.char_id, math.tointeger(tonumber(r.amount)), true, 'companion refund')
+        settle[r.id] = ok and paid == true
+    end
+    local paid = settle[r.id]
+    MySQL.update.await("UPDATE `fn_companion_actions` SET `status` = ? WHERE `id` = ? AND `status` = 'paying'", { paid and 'done' or 'pending', r.id })
+    settle[r.id] = nil
+    if paid then FN_LOG.Write(self, 'economy', 'companion.refund', nil, { char = r.char_id, amount = tonumber(r.amount) }) end
+end
+
+-- Walks the ledger by id in pages of 50, so rows that keep failing cannot starve newer ones.
 function C.Refunds()
-    local rows = MySQL.query.await("SELECT `id`, `char_id`, `amount` FROM `fn_companion_actions` WHERE `request_id` LIKE '~%' AND `status` = 'pending' LIMIT 50") or {}
+    local rows = MySQL.query.await("SELECT `id`, `char_id`, `amount`, `status` FROM `fn_companion_actions` WHERE `request_id` LIKE '~%' AND `status` IN ('pending', 'paying') AND `id` > ? ORDER BY `id` LIMIT 50", { cursor }) or {}
+    cursor = #rows == 50 and rows[#rows].id or 0
     for _, r in ipairs(rows) do
-        if MySQL.update.await("UPDATE `fn_companion_actions` SET `status` = 'paying' WHERE `id` = ? AND `status` = 'pending'", { r.id }) == 1 then
-            local paid = money(r.char_id, math.tointeger(tonumber(r.amount)), true, 'companion refund')
-            MySQL.update.await('UPDATE `fn_companion_actions` SET `status` = ? WHERE `id` = ?', { paid and 'done' or 'pending', r.id })
-            if paid then FN_LOG.Write(self, 'economy', 'companion.refund', nil, { char = r.char_id, amount = tonumber(r.amount) }) end
+        if r.status == 'pending' or settle[r.id] ~= nil then
+            local ok, err = pcall(refund, r)
+            if not ok then print(('^3[fn_bridge] companion refund %s: %s^0'):format(r.id, tostring(err))) end
+        elseif not unknown[r.id] then
+            -- 'paying' from before a restart: the money may have landed, so a person checks it instead of a second payout.
+            unknown[r.id] = true
+            FN_LOG.Write(self, 'economy', 'companion.refund_unknown', nil, { id = tonumber(r.id), char = r.char_id, amount = tonumber(r.amount) })
         end
     end
 end

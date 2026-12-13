@@ -1093,6 +1093,24 @@ local function Companion()
         return owed and waited and landed and status == 'done', ('owed %s waited %s landed %s status %s'):format(tostring(owed), tostring(waited), tostring(landed), tostring(status))
     end)
 
+    Check('companion: a refund that throws goes back to pending and 50 failing refunds do not block a newer one', function()
+        if not A then return 'skip', 'needs qbx_core and a character' end
+        local tag, a0, state, q, vals = 'selftest-r' .. math.random(100000000), bank(A), C.State, {}, {}
+        for i = 1, 50 do q[i], vals[i] = "(?, 'selftest-nobody', 'bank.refund', 1, 'pending')", '~' .. tag .. '-' .. i end
+        MySQL.insert.await('INSERT INTO `fn_companion_actions` (`request_id`, `char_id`, `action`, `amount`, `status`) VALUES ' .. table.concat(q, ', '), vals)
+        MySQL.insert.await("INSERT INTO `fn_companion_actions` (`request_id`, `char_id`, `action`, `amount`, `status`) VALUES (?, ?, 'bank.refund', 3, 'pending')", { '~' .. tag .. '-A', A })
+        local function status() return MySQL.scalar.await('SELECT `status` FROM `fn_companion_actions` WHERE `request_id` = ?', { '~' .. tag .. '-A' }) end
+        C.State = function(cid) if cid == A then error('selftest') end return state(cid) end
+        local ok1 = pcall(function() for _ = 1, 3 do C.Refunds() end end)
+        local after = status()
+        C.State = state
+        local ok2 = pcall(function() for _ = 1, 3 do C.Refunds() end end)
+        local landed, done = bank(A) == a0 + 3, status()
+        if bank(A) > a0 then C.Money(A, bank(A) - a0, false) end
+        MySQL.update.await('DELETE FROM `fn_companion_actions` WHERE `request_id` LIKE ?', { '~' .. tag .. '-%' })
+        return ok1 and ok2 and after == 'pending' and landed and done == 'done', ('rounds %s/%s after throw %s landed %s status %s'):format(tostring(ok1), tostring(ok2), tostring(after), tostring(landed), tostring(done))
+    end)
+
     Check('companion: CharacterBank adds, takes only what is there and waits on a save', function()
         if not A then return 'skip', 'needs qbx_core and a character' end
         local x = exports[self]
