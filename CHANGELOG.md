@@ -1,5 +1,14 @@
 # fn_bridge changelog
 
+## 1.7.26 (2026-12-15)
+
+Added
+- Discord DM kinds for fn_bases: base_raid (at most once every 30 minutes) and base_upkeep (once a day). FiveBot needs templates for them before players see a message.
+- Log channel crime (set fn_bridge:webhook_crime) for player bases, raids and other crime activity. Until now these logs were dropped.
+
+Fixed
+- ox_inventory: drops made through CustomDrop (fn_bases loot and bags) came out empty, because items were passed as name and count fields. Items now go in the order ox_inventory reads them.
+
 ## 1.7.25 (2026-12-13)
 
 Fixed

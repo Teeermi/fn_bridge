@@ -31,7 +31,10 @@ FN_INVENTORY.SetMetadata = function(playerId, slot, metadata)
 end
 
 FN_INVENTORY.CustomDrop = function(prefix, items, coords, slots, maxWeight, instance, model)
-    return exports['ox_inventory']:CustomDrop(prefix, items, coords, slots, maxWeight, instance, model)
+    -- ox reads { name, count, metadata } by position; scripts also pass stash items { name = , count = }
+    local list = {}
+    for i, it in ipairs(items or {}) do list[i] = { it[1] or it.name, it[2] or it.count or 1, it[3] or it.metadata } end
+    return exports['ox_inventory']:CustomDrop(prefix, list, coords, slots, maxWeight, instance, model)
 end
 
 FN_INVENTORY.CreateShop = function(shopName, data)

@@ -369,7 +369,7 @@ end, false, { help = 'Give a crate to a player', params = { { name = 'id', help 
 
 Resources that don't import fn_bridge use the export, which takes the same arguments: `exports.fn_bridge:Log(channel, event, playerId, data)`.
 
-- `channel` is `economy`, `jobs`, `casino`, `admin`, `anticheat`, `connections`, `deaths`, `inventory`, `vehicles`, `store`, `chat` or `leveling`. What each one is for is listed in [_INSTALL.md](_INSTALL.md#logs-and-bans).
+- `channel` is `economy`, `jobs`, `casino`, `admin`, `anticheat`, `connections`, `deaths`, `inventory`, `vehicles`, `store`, `chat`, `leveling` or `crime`. What each one is for is listed in [_INSTALL.md](_INSTALL.md#logs-and-bans).
 - `event` is a short name like `shop.buy`, up to 64 letters, digits, `_`, `-` and `.`.
 - `playerId` is a server id, or `nil` when no player is involved. fn_bridge adds the license, the character id, the character name and the name of your resource.
 - `data` is a flat table with up to 20 keys of up to 32 characters each. Values can be strings (cut at 256 bytes, never inside a UTF-8 character), numbers or booleans.
@@ -870,10 +870,10 @@ end
 | `Notify` | `target`, `kind`, `data` | `true`, or `false` and `'input'`, `'nobot'`, `'nodiscord'`, `'limit'` or `'failed'` |
 
 - `target`: a server id or a character id. Offline characters work on Qbox (`users.discord`) and with fn_admin.
-- `kind`: `'loan_due'`, `'loan_overdue'` or `'business_idle'`. `data`: `amount` (whole number), `at` (unix time)
+- `kind`: `'loan_due'`, `'loan_overdue'`, `'business_idle'`, `'base_raid'` or `'base_upkeep'`. `data`: `amount` (whole number), `at` (unix time)
   and `name` (up to 64 characters). FiveBot writes the message in the player's server language.
 - The DM goes through FiveBot (`fivebot_bridge`). Without it, `Notify` returns `false, 'nobot'` and does nothing else.
-- One character gets each kind at most once a day, `business_idle` once every 3 days. FiveBot adds its own limits
+- One character gets each kind at most once a day, `business_idle` once every 3 days and `base_raid` once every 30 minutes. FiveBot adds its own limits
   and a button that turns the DMs off.
 - Also an export: `exports.fn_bridge:DiscordNotify(target, kind, data)`.
 

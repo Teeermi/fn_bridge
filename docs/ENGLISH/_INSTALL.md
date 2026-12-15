@@ -139,6 +139,7 @@ Scripts send their logs through fn_bridge to twelve channels:
 | `store` | the premium store: coins and deliveries |
 | `chat` | chat messages and roleplay commands |
 | `leveling` | experience and level changes |
+| `crime` | player bases, raids and other crime activity |
 
 Give each channel its own Discord webhook in `server.cfg`, and leave out the ones you don't want on Discord:
 
@@ -155,6 +156,7 @@ set fn_bridge:webhook_vehicles ""
 set fn_bridge:webhook_store ""
 set fn_bridge:webhook_chat ""
 set fn_bridge:webhook_leveling ""
+set fn_bridge:webhook_crime ""
 ```
 
 Use `set` for these, never `setr` or `sets`. `setr` sends the URL to every player and `sets` shows it in the server list, and anyone who has the URL can post in your channel. A channel with an empty or missing convar sends nothing to Discord, but its logs still go to `fn_logs`. Webhooks in a script's own `config/server.lua` keep working as before.

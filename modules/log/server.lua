@@ -12,8 +12,9 @@ FN_LOG = {
 local Channels = {
     economy = 3066993, jobs = 3447003, casino = 15844367, admin = 10181046, anticheat = 15158332, connections = 1752220,
     deaths = 10038562, inventory = 15105570, vehicles = 2123412, store = 15277667, chat = 9807270, leveling = 5793266,
+    crime = 12597547,
 }
-local ChannelOrder = { 'economy', 'jobs', 'casino', 'admin', 'anticheat', 'connections', 'deaths', 'inventory', 'vehicles', 'store', 'chat', 'leveling' }
+local ChannelOrder = { 'economy', 'jobs', 'casino', 'admin', 'anticheat', 'connections', 'deaths', 'inventory', 'vehicles', 'store', 'chat', 'leveling', 'crime' }
 local ChannelHint = 'channel must be one of ' .. table.concat(ChannelOrder, ', ')
 local Warned, Queues, Gone = {}, {}, {}
 local TableReady, TableMissing, Flushing, CheckAt, Backoff, Failed = false, false, false, 0, FN_LOG.FlushMs, nil

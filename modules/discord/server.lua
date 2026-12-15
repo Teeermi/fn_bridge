@@ -4,7 +4,7 @@ FN_DISCORD = {}
 local D = FN_DISCORD
 local BOT = 'fivebot_bridge'
 -- Kind and the shortest gap between two DMs of that kind to one character. FiveBot keeps its own limits on top.
-local KINDS = { loan_due = 86400, loan_overdue = 86400, business_idle = 259200 }
+local KINDS = { loan_due = 86400, loan_overdue = 86400, business_idle = 259200, base_raid = 1800, base_upkeep = 86400 }
 local last = {}
 
 local function started(res)
