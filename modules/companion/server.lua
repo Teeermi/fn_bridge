@@ -445,13 +445,15 @@ function C.Refunds()
     end
 end
 
-exports('CharacterBank', function(cid, delta, reason)
+-- FN_BRIDGE.CHARACTERS.Bank and the CharacterBank export: one money path for online and offline characters.
+function FN_CHARACTERS.Bank(cid, delta, reason)
     if type(cid) ~= 'string' or #cid == 0 or #cid > 64 then return false, 'input' end
     local amount = C.Int(delta, -1000000000, 1000000000)
     if not amount or amount == 0 then return false, 'input' end
     reason = type(reason) == 'string' and reason:sub(1, 64) or GetInvokingResource() or self
     return money(cid, math.abs(amount), amount > 0, reason)
-end)
+end
+exports('CharacterBank', FN_CHARACTERS.Bank)
 
 exports('CompanionAction', function(def)
     return C.Register(def, GetInvokingResource())

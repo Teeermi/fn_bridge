@@ -1,5 +1,13 @@
 # fn_bridge changelog
 
+## 1.7.27 (2026-12-15)
+
+Added
+- FN_BRIDGE.CHARACTERS.Bank(key, delta, reason) adds or takes bank money for a character who may be offline. It is the same code as the CharacterBank export: on Qbox an offline character's row is changed in one query that checks the balance, and a character who is logging in or out gets busy and nothing moves. Frameworks without offline support return false, 'offline' when the character is not in the city.
+
+Fixed
+- `fnb_selftest companion` no longer moves money on the first two characters in the database. It creates two test characters, runs the bank checks on them and deletes them at the end.
+
 ## 1.7.26 (2026-12-15)
 
 Added

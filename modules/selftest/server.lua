@@ -1000,8 +1000,16 @@ local function Companion()
         return a == 200 and b == 200 and c == 429, ('%s %s %s'):format(a, b, c)
     end)
 
-    local chars = GetResourceState('qbx_core') == 'started' and MySQL.query.await('SELECT `citizenid` FROM `players` ORDER BY `id` LIMIT 2') or {}
-    local A, B = chars[1] and chars[1].citizenid, chars[2] and chars[2].citizenid
+    local A, B
+    if GetResourceState('qbx_core') == 'started' then
+        local a, b = 'FNPROBE' .. os.time() .. 'A', 'FNPROBE' .. os.time() .. 'B'
+        local made = pcall(function()
+            for _, cid in ipairs({ a, b }) do
+                MySQL.insert.await("INSERT INTO `players` (`citizenid`, `license`, `name`, `money`, `charinfo`, `job`, `position`, `metadata`) VALUES (?, 'license:fn_bridge_selftest', 'fn_bridge selftest', '{\"bank\":1000,\"cash\":0}', '{}', '{}', '{}', '{}')", { cid })
+            end
+        end)
+        if made then A, B = a, b else pcall(MySQL.update.await, 'DELETE FROM `players` WHERE `citizenid` IN (?, ?)', { a, b }) end
+    end
     local function body(t) return json.encode(t) end
     local function bank(cid) return tonumber(exports.qbx_core:GetMoney(cid, 'bank')) or 0 end
 
@@ -1131,6 +1139,7 @@ local function Companion()
     SetConvar('fn_bridge:companion_transfer_daily', saved.daily)
     pcall(MySQL.update.await, "DELETE FROM `fn_companion_actions` WHERE `request_id` LIKE 'selftest-%'")
     pcall(MySQL.update.await, "DELETE FROM `fn_bridge_nonces` WHERE `nonce` LIKE 'selftest%'")
+    if A then pcall(MySQL.update.await, 'DELETE FROM `players` WHERE `citizenid` IN (?, ?)', { A, B }) end
 end
 
 RegisterCommand('fnb_selftest', function(source, args)

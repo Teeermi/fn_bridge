@@ -236,6 +236,7 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `StarterItems` | `playerId` | array of `{ item, amount, meta }` from the framework's starter list |
 | `Money` | `key` | cash + bank of an offline character, or `nil` |
 | `Balance` | `key`, `account` (`bank` or `cash`) | one account of an offline character, or `nil` |
+| `Bank` | `key`, `delta` (whole number, + adds, - takes), `reason` (optional) | `true`, or `false` and `input`, `funds`, `busy` (the character is logging in or out, try again), `offline` (the framework cannot change an offline character: everything but Qbox) or `failed`. Online or offline, it never takes more than the bank holds. Same as the `CharacterBank` export |
 | `Dossier` | `key` | `{ veh, lic, rec, jail }`: vehicles, licences, fines, jail time |
 | `Spawns` | `playerId`, `key`, `isNew` | points from the `spawns` hook and `exclusive` (`true` = use only these), `{}, false` without a hook |
 
