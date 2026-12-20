@@ -1,5 +1,10 @@
 # fn_bridge changelog
 
+## 1.7.31 (2026-12-20)
+
+Fixed
+- Qbox: SetJobOffline now returns only after qbx_core has saved the offline player. qbx_core writes the whole row from a separate thread, so a license or metadata change made right after SetJobOffline could be overwritten with the old data. The selftest "licenses round trip" failed now and then because of this.
+
 ## 1.7.30 (2026-12-20)
 
 Added

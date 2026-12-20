@@ -608,6 +608,12 @@ local function TierA()
             if not jobName then return 'skip', 'no job with grade 1' end
             if not FRAMEWORK.SetJobOffline(one, jobName, grade) then return false, 'SetJobOffline returned false' end
 
+            if framework == 'qbx' then
+                local row = MySQL.single.await('SELECT job FROM players WHERE citizenid = ?', { one })
+                local saved = row and row.job and json.decode(row.job)
+                if type(saved) ~= 'table' or saved.name ~= jobName then return false, 'job not saved when SetJobOffline returned' end
+            end
+
             for _, member in ipairs(FRAMEWORK.GetJobMembers(jobName, { identifiers = { one } })) do
                 if member.identifier == one then return member.grade == grade, ('grade %s'):format(member.grade) end
             end

@@ -133,9 +133,9 @@ local function BuildPlayerData(playerId, player)
         job = {
             name = job.name or 'unemployed',
             label = job.label or 'Unemployed',
-            grade = job?.grade?.level or 0,
-            grade_name = job?.grade?.name or 'unemployed',
-            grade_label = job?.grade?.name or 'Unemployed',
+            grade = job.grade and job.grade.level or 0,
+            grade_name = job.grade and job.grade.name or 'unemployed',
+            grade_label = job.grade and job.grade.name or 'Unemployed',
         },
         char = {
             firstName = charInfo.firstname or '',
@@ -172,7 +172,7 @@ local function BuildPlayerData(playerId, player)
             return player.Functions.RemoveMoney(moneyType, amount, 'fn_bridge') and true or false
         end,
         getAccounts = function()
-            local money = player.PlayerData?.money or {}
+            local money = player.PlayerData and player.PlayerData.money or {}
 
             return {
                 cash = money.cash or 0,
@@ -189,7 +189,7 @@ local function BuildPlayerData(playerId, player)
         updateChar = function(key, value)
             if not key then return end
 
-            local currentInfo = player.PlayerData?.charinfo or {}
+            local currentInfo = player.PlayerData and player.PlayerData.charinfo or {}
             currentInfo[key] = value
             player.Functions.SetPlayerData('charinfo', currentInfo)
         end,
@@ -209,7 +209,7 @@ FN_FRAMEWORK.GetPlayerFromIdentifier = function(identifier)
     if type(identifier) ~= 'string' then return false end
 
     local player = CoreValue('GetPlayerByCitizenId', identifier)
-    if not player?.PlayerData then return false end
+    if not (player and player.PlayerData) then return false end
 
     return BuildPlayerData(player.PlayerData.source, player)
 end
@@ -224,7 +224,7 @@ end
 local LoadedPlayers = {}
 
 local function ResolvePlayerId(payload)
-    if type(payload) == 'table' then return tonumber(payload?.PlayerData?.source or payload?.source) end
+    if type(payload) == 'table' then return tonumber(payload.PlayerData and payload.PlayerData.source or payload.source) end
 
     return tonumber(payload)
 end
@@ -289,7 +289,7 @@ FN_FRAMEWORK.GetOfflineCharName = function(identifier, separate)
     if player then return player.getName(separate) end
 
     local row = MySQL.single.await('SELECT charinfo FROM players WHERE citizenid = ?', {identifier})
-    if not row?.charinfo then return false end
+    if not (row and row.charinfo) then return false end
 
     local charInfo = json.decode(row.charinfo)
     if type(charInfo) ~= 'table' then return false end
@@ -365,7 +365,7 @@ FN_FRAMEWORK.SearchCharacters = function(query, limit)
 
             if type(jobData) == 'table' then
                 jobName = jobData.name
-                grade = tonumber(jobData?.grade?.level) or 0
+                grade = tonumber(jobData and jobData.grade and jobData.grade.level) or 0
             end
 
             result[#result + 1] = {
@@ -506,13 +506,22 @@ FN_FRAMEWORK.GetJobMembers = function(jobName, options)
                 lastName = charInfo.lastname or '',
                 name = TrimName(charInfo.firstname, charInfo.lastname),
                 job = jobData.name,
-                grade = tonumber(jobData?.grade?.level) or 0,
-                gradeLabel = jobData?.grade?.name or '',
+                grade = tonumber(jobData and jobData.grade and jobData.grade.level) or 0,
+                gradeLabel = jobData and jobData.grade and jobData.grade.name or '',
             }
         end
     end
 
     return result
+end
+
+local function WaitOfflineSave(identifier, jobName, gradeLevel)
+    for _ = 1, 40 do
+        local row = MySQL.single.await('SELECT job FROM players WHERE citizenid = ?', {identifier})
+        local job = row and row.job and json.decode(row.job)
+        if type(job) == 'table' and job.name == jobName and type(job.grade) == 'table' and tonumber(job.grade.level) == gradeLevel then return end
+        Wait(50)
+    end
 end
 
 FN_FRAMEWORK.SetJobOffline = function(identifier, jobName, jobGrade)
@@ -524,7 +533,12 @@ FN_FRAMEWORK.SetJobOffline = function(identifier, jobName, jobGrade)
     local gradeLevel, grade = FindGrade(sharedJob, jobGrade)
     if not grade then return false end
 
-    if CoreValue('SetJob', identifier, jobName, gradeLevel) then return true end
+    local online = CoreValue('GetPlayerByCitizenId', identifier)
+    if CoreValue('SetJob', identifier, jobName, gradeLevel) then
+        if not online then WaitOfflineSave(identifier, jobName, gradeLevel) end
+
+        return true
+    end
 
     local row = MySQL.single.await('SELECT job FROM players WHERE citizenid = ?', {identifier})
     if not row then return false end
@@ -550,7 +564,7 @@ end
 
 FN_FRAMEWORK.CheckJobDuty = function(playerId)
     local player = GetQbxPlayer(playerId)
-    if not player?.PlayerData?.job then return false end
+    if not (player and player.PlayerData and player.PlayerData.job) then return false end
 
     return player.PlayerData.job.onduty and true or false
 end
@@ -559,7 +573,7 @@ FN_FRAMEWORK.SetJobDuty = function(playerId, dutyStatus)
     if type(dutyStatus) ~= 'boolean' then return false end
 
     local player = GetQbxPlayer(playerId)
-    if not player?.PlayerData?.job then return false end
+    if not (player and player.PlayerData and player.PlayerData.job) then return false end
 
     local ok = pcall(function()
         player.Functions.SetJobDuty(dutyStatus)
@@ -653,7 +667,7 @@ end
 
 local function ReadOfflineMetadata(identifier)
     local row = MySQL.single.await('SELECT metadata FROM players WHERE citizenid = ?', {identifier})
-    if not row?.metadata then return nil end
+    if not (row and row.metadata) then return nil end
 
     local metadata = json.decode(row.metadata)
     if type(metadata) ~= 'table' then return nil end
@@ -665,7 +679,7 @@ FN_FRAMEWORK.CheckLicense = function(identifier, license)
     if type(identifier) ~= 'string' or type(license) ~= 'string' then return false end
 
     local player = CoreValue('GetPlayerByCitizenId', identifier)
-    local metadata = player?.PlayerData?.metadata or ReadOfflineMetadata(identifier)
+    local metadata = player and player.PlayerData and player.PlayerData.metadata or ReadOfflineMetadata(identifier)
     if not metadata then return false end
 
     local licences = metadata[LicenceKey(metadata)]
@@ -677,7 +691,7 @@ local function SetLicense(identifier, license, granted)
     if type(identifier) ~= 'string' or type(license) ~= 'string' then return false end
 
     local player = CoreValue('GetPlayerByCitizenId', identifier)
-    if player?.PlayerData then
+    if player and player.PlayerData then
         local metadata = player.PlayerData.metadata or {}
         local key = LicenceKey(metadata)
         local licences = type(metadata[key]) == 'table' and metadata[key] or {}
