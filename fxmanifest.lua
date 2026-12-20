@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.27'
+version '1.7.30'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -13,6 +13,7 @@ dependencies {
 
 shared_scripts {
     '@ox_lib/init.lua',
+    'import.lua',
     'callback.lua',
     'shared/settings.lua',
     'shared/init.lua',
@@ -43,6 +44,7 @@ client_scripts {
     'modules/radial/client.lua',
     'modules/hud/client.lua',
     'modules/emote/client.lua',
+    'modules/game/gta5/client.lua',
     'modules/target/ox_target/client.lua',
     'modules/target/qb-target/client.lua',
     'modules/inventory/ak47_inventory/client.lua',
@@ -98,6 +100,7 @@ server_scripts {
     'modules/interact/server.lua',
     'modules/media/spool.js',
     'modules/companion/crypto.js',
+    'modules/files/server.js',
     'modules/companion/server.lua',
     'modules/discord/server.lua',
     'modules/setup/server.lua',
@@ -121,6 +124,7 @@ server_scripts {
     'modules/society/_default/server.lua',
     'modules/society/fn_society/server.lua',
     'modules/society/server.lua',
+    'modules/game/gta5/server.lua',
     'server.lua',
     'modules/update/server.lua',
     'modules/selftest/server.lua',

@@ -1,12 +1,27 @@
 if type(lib) ~= 'table' then return end
 
 local ox = lib.callback
-local EVENT = 'fn_bridge:cb:' .. GetCurrentResourceName()
+local RES = GetCurrentResourceName()
+local EVENT = 'fn_bridge:cb:' .. RES
 local MISS = '__fn_bridge_miss'
+local am = FnBridgeAmericasM == true
 
-if IsDuplicityVersion() then
-    local handlers, spent = {}, {}
-    local born, first = GetGameTimer(), nil
+local isServer = TriggerClientEvent ~= nil
+if IsDuplicityVersion then isServer = IsDuplicityVersion() end
+
+if isServer then
+    local handlers, spent, homes = {}, {}, {}
+    local born, first, capped, channel = GetGameTimer(), nil, false, false
+
+    local function home(name, own)
+        if RES ~= 'fn_bridge' then
+            local ok, res = pcall(function() return exports.fn_bridge:CallbackHome(name, own) end)
+            return ok and res or nil
+        end
+        if own then homes[name] = own end
+        return homes[name]
+    end
+    if am and RES == 'fn_bridge' then exports('CallbackHome', home) end
 
     local function reply(src, ...)
         local ok, packed = pcall(msgpack.pack, { ... })
@@ -53,6 +68,7 @@ if IsDuplicityVersion() then
                         Wait(100)
                         fn = handlers[r[2]]
                     end
+                    if not fn and am then return TriggerClientEvent(EVENT, src, r[1], MISS, home(r[2])) end
                     if not fn then return TriggerClientEvent(EVENT, src, r[1], MISS) end
                     local res = table.pack(xpcall(fn, debug.traceback, src, table.unpack(args, 1, math.min(math.tointeger(args.n) or #args, 32))))
                     if not res[1] then
@@ -65,14 +81,36 @@ if IsDuplicityVersion() then
         end
     end)
 
+    local function serve(src, name, ...)
+        local fn = handlers[name]
+        if not fn or charge(src, 1).n > 120 then return { n = 0 } end
+        local res = table.pack(xpcall(fn, debug.traceback, src, ...))
+        if not res[1] then
+            print(('^1SCRIPT ERROR: %s^0'):format(res[2]))
+            return { n = 0 }
+        end
+        return { n = res.n - 1, table.unpack(res, 2, res.n) }
+    end
+
     lib.callback = setmetatable({
         await = ox.await,
         register = function(name, fn)
             handlers[name] = fn
             first = first or GetGameTimer()
-            return ox.register(name, function(src, ...)
+            if am then
+                channel = channel or pcall(ox.register, EVENT, serve)
+                home(name, RES)
+                if capped then return true end
+            end
+            local ok, res = pcall(ox.register, name, function(src, ...)
                 if charge(src, 1).n <= 120 then return fn(src, ...) end
             end)
+            if ok then return am or res end
+            if not capped then
+                capped = true
+                if not am then print(('^3[fn_bridge] %s: %s, so callbacks from %s on are served to its own client only^0'):format(GetCurrentResourceName(), tostring(res):match('[^\n]*'), name)) end
+            end
+            return am or nil
         end,
     }, getmetatable(ox))
     return
@@ -81,7 +119,22 @@ end
 local TIMEOUT = GetConvarInt('ox:callbackTimeout', 300000)
 local BIG = 4096
 local lane = 0
-local seq, waiting, queue, queued, timers, foreign = 0, {}, nil, 0, {}, {}
+local seq, waiting, queue, queued, timers, foreign, homes = 0, {}, nil, 0, {}, {}, {}
+
+local function far(name, cb, args)
+    if not am then return ox(name, false, cb, table.unpack(args, 1, args.n)) end
+    local function reply(ok, res)
+        if not ok or type(res) ~= 'table' then return cb() end
+        local n, out = math.tointeger(tonumber(res.n)) or 0, {}
+        for i = 1, n do
+            out[i] = res[i]
+            if out[i] == nil then out[i] = res[tostring(i)] end
+        end
+        cb(table.unpack(out, 1, n))
+    end
+    if not homes[name] then return ox(name, false, cb, table.unpack(args, 1, args.n)) end
+    if not pcall(ox.trigger, 'fn_bridge:cb:' .. homes[name], reply, name, table.unpack(args, 1, args.n)) then cb() end
+end
 
 local function flush()
     local q = queue
@@ -146,14 +199,15 @@ RegisterNetEvent(EVENT, function(id, ...)
     waiting[id] = nil
     if ... == MISS then
         foreign[w.name] = GetGameTimer() + 30000
-        return ox(w.name, false, w.cb, table.unpack(w.args, 1, w.args.n))
+        homes[w.name] = select(2, ...)
+        return far(w.name, w.cb, w.args)
     end
     w.cb(...)
 end)
 
 local function await(name, delay, ...)
     if not due(name, delay) then return end
-    if (foreign[name] or 0) > GetGameTimer() then return ox.await(name, false, ...) end
+    if not am and (foreign[name] or 0) > GetGameTimer() then return ox.await(name, false, ...) end
     local p = promise.new()
     send(name, function(...) p:resolve(table.pack(...)) end, function()
         p:reject(("callback event '%s' timed out"):format(name))
@@ -166,7 +220,7 @@ lib.callback = setmetatable({ await = await, register = ox.register }, {
     __call = function(_, name, delay, cb, ...)
         if not cb then return await(name, delay, ...) end
         if not due(name, delay) then return end
-        if (foreign[name] or 0) > GetGameTimer() then return ox(name, false, cb, ...) end
+        if (foreign[name] or 0) > GetGameTimer() then return far(name, cb, table.pack(...)) end
         send(name, cb, nil, ...)
     end,
 })

@@ -327,6 +327,19 @@ local function Tier19(framework, one)
         return registered and added and count == 2 and removed and cleared and left == 0, ('reg %s add %s count %d rem %s clear %s left %d'):format(tostring(registered), tostring(added), count, tostring(removed), tostring(cleared), left)
     end)
 
+    Check('GetTrunkItems input', function()
+        local I = B.INVENTORY
+        if not B.IsSupported('INVENTORY', 'GetTrunkItems') then return 'skip', 'no trunk read on this inventory' end
+
+        local bad = 0
+        for _, plate in ipairs({ 12, {}, '', '   ', 'TOOLONG123', 'AB\0C', 'A%B' }) do
+            local items = I.GetTrunkItems(plate)
+            if type(items) ~= 'table' or #items > 0 then bad = bad + 1 end
+        end
+
+        return bad == 0, ('bad %d'):format(bad)
+    end)
+
     Check('RegisterUsable, OnStash, OnShopBuy, OnGive', function()
         local I = B.INVENTORY
         local usable = I.RegisterUsable('fnbprobe_item', function() return false end, function() end)
@@ -385,6 +398,22 @@ local function Adapters()
 
     local failed = FN_BRIDGE.AdapterErrors()
     if #failed > 0 then print(('^3ADAPTER errors since start, a safe value was returned: %s^7'):format(table.concat(failed, ', '))) end
+end
+
+local function Game()
+    Check('GAME.Map names the map', function()
+        local map = FN_BRIDGE.GAME.Map()
+        return map == 'gta5', tostring(map)
+    end)
+    Check('GAME keeps the client contract on the server', function()
+        for _, key in ipairs(FN_BRIDGE.GameContract.client) do
+            if type(FN_BRIDGE.GAME[key]) ~= 'function' then return false, key end
+        end
+        return FN_BRIDGE.GAME.SpawnPed('a_m_y_hipster_01', vec3(0.0, 0.0, 0.0)) == false, 'SpawnPed should be a stub on the server'
+    end)
+    Check('GAME provider is known', function()
+        return FN_BRIDGE.GameProviders[FN_BRIDGE.gameName] ~= nil, tostring(FN_BRIDGE.gameName)
+    end)
 end
 
 local function Logging()
@@ -1157,6 +1186,7 @@ RegisterCommand('fnb_selftest', function(source, args)
         Adapters()
         Logging()
         Locales()
+        Game()
         if playerId then TierB(playerId) else TierA() end
         print(('fnb_selftest %s: %d passed, %d failed, %d skipped'):format(FN_BRIDGE.frameworkName, Tally.pass, Tally.fail, Tally.skip))
     end)

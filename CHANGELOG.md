@@ -1,5 +1,77 @@
 # fn_bridge changelog
 
+## 1.7.30 (2026-12-20)
+
+Added
+- GAME.IsModelLoaded, GAME.IsAnimDictLoaded, GAME.GetBlips(sprite) and GAME.GetBlipCoords(blip). GetBlips lists every blip with that sprite, made by any script; where the platform cannot list blips it returns an empty list.
+- GAME.ShakeCamera takes a fourth argument, instant. Pass false to let the shake fade out instead of stopping at once. Without it the shake stops at once, as before.
+- GAME.Raycast takes a seventh argument, options, the probe's ignore options. Without it the probe uses 7, as before.
+- GAME.SpawnVehicle takes scriptHost in its options, as GAME.SpawnPed does. Without it a networked vehicle is still made as a script host entity, as before.
+- GAME.SetTimecycleStrength(strength) changes the strength of the active timecycle modifier without setting it again.
+- GAME.LoadAnimDict with a timeout of 0 only requests the dictionary and returns at once, for scripts that load it ahead of time.
+
+Changed
+- On AmericasM, each resource registers one platform event handler per event name and fn_bridge calls the script handlers for that name in order, each in its own pcall, then raises the first error. The platform allows 128 handlers per resource and never frees one, so fn_phone, with more than that, stopped at start. Export events are no longer registered with the platform at all, because it has none. FiveM is unchanged.
+
+Fixed
+- On AmericasM, fn_bridge picks fn_inventory when it is installed, so setr fn_bridge:inventory fn_inventory is no longer needed. The platform loads fn_inventory after fn_bridge and reports it as missing until then, so detection fell back to the framework inventory and stash hooks failed. Now, when no inventory is found at start, fn_bridge switches to fn_inventory as soon as it starts and tells the other resources through the fn_bridge/onInventoryReady event. FiveM is unchanged.
+- On AmericasM, export calls written as exports[res][fn](exports[res], ...) get the right arguments. The platform makes a new export table on every exports[res] and drops the first argument only when it is that same table, so the table reached the export as its first argument. fn_bridge's own inventory calls were hit by this, so ItemExists was always false and crafting recipes were turned off. FiveM is unchanged.
+- On AmericasM, INTERVAL with a function call as the amount, such as INTERVAL IF(days > 0, days, ?) DAY, is rewritten whole. Before, only the function name was moved and SQLite refused the statement near iif.
+
+## 1.7.29 (2026-12-19)
+
+Added
+- FN_BRIDGE.GAME: game actions without game natives (spawning peds, props and vehicles, clothing by slot, cameras, full-screen scaleforms, blips, waypoints, scenarios and animations, sounds, screen fades, controls, clock and more). Scripts that use it run on FiveM and AmericasM without changes. Peds, props, blips and cameras made through it are removed when the script that made them stops. API.md lists every function.
+- setr fn_bridge:game picks the game provider. Leave it on auto.
+- GAME.Map() names the map, so scripts can keep coordinates and models per map in their config.
+- GAME.GetVehicleHealth(vehicle) on the server returns body and engine health. Where the game cannot read them it logs once and reports an undamaged vehicle.
+- On AmericasM, import.lua rewrites MySQL-only SQL before it reaches the platform database: INTERVAL date maths, DATE_ADD and DATE_SUB, GREATEST and LEAST, FROM_UNIXTIME, TIMESTAMPDIFF, CURRENT_TIMESTAMP(3), FLOOR, DATE_FORMAT with a fixed format, the null-safe <=> comparison, DELETE with a joined alias and UPDATE with one JOIN. A SELECT with no table, such as SELECT NOW(), reads one row from a small fn_bridge_dual table, because the platform only runs statements that name a table. A table named players is kept as players_n, but text inside quotes is left alone. Checks on information_schema.tables and information_schema.columns ask the tables themselves: one name or an IN list, with or without backticks, a count, a 1, or table and column names for one or several tables. The database keeps no column details there, so IS_NULLABLE reads YES and COLUMN_DEFAULT, EXTRA and DATA_TYPE read NULL. Any error other than a missing table or column reaches the script, and checks the platform cannot answer (LIKE, indexes, no table name) go through unchanged. Queries are unchanged on FiveM.
+- On AmericasM, GlobalState:set and GlobalState:get work, as on FiveM. The platform's GlobalState only had plain field reads and writes, so resources that called set, such as fn_fire and fn_maritime, stopped at start.
+
+Changed
+- Resources that list @fn_bridge/modules/game/gta5/client.lua first in client_scripts run FN_BRIDGE.GAME inside their own resource, so a call made every frame costs the same as the plain native. Each resource removes its own peds, props, blips and cameras when it stops.
+- import.lua is now also a shared script of fn_bridge, because AmericasM only lets a resource import shared scripts of another resource. Inside fn_bridge itself the file does nothing.
+- import.lua and callback.lua no longer call IsDuplicityVersion while they load, because AmericasM runs shared imports before it installs the FiveM globals. callback.lua tells the server from the client by TriggerClientEvent when IsDuplicityVersion is missing; on FiveM nothing changes.
+- Plates, names and search text are trimmed with two plain gsub calls instead of the pattern ^%s*(.-)%s*$, which the AmericasM Lua sandbox refuses.
+- A server callback that the platform refuses to register with ox_lib (AmericasM allows 64 per resource) no longer stops the resource. The resource's own client still reaches it through fn_bridge, and the server prints one warning.
+- On AmericasM, import.lua lets pcall wait for database answers (the platform's pcall cannot), adds RemoveEventHandler, and lets server scripts read their own files through the new ReadFile export, because the platform has no LoadResourceFile in Lua. None of this runs on FiveM.
+- The log module checks resource names with a pattern the AmericasM Lua sandbox accepts. The result is the same on FiveM.
+- On AmericasM, scripts get fn_bridge as plain data and call its functions through one BridgeCall export. Before, every script that loaded the bridge took about 600 of the 16384 function references the platform allows fn_bridge, so from the 27th script on, GetBridge failed and the script stopped with a Wait() error at start. FiveM still passes the bridge itself.
+- On AmericasM, the trim pattern ^%s*(.-)%s*$ in match and gsub(..., '%1') is answered by import.lua, because the platform's Lua sandbox refuses it and scripts such as fn_phone and fn_pausemenu used it while they load. Other patterns still go to the sandbox.
+- On AmericasM, a CREATE TABLE whose columns come after the primary key, or carry MySQL's AFTER column, is put back in order before it reaches the database. The platform's schema import folds ALTER TABLE ADD COLUMN into CREATE TABLE that way, so install.sql of fn_bw, fn_crafting, fn_events and fn_inventory failed on a new database.
+- On AmericasM, information_schema checks and table checks retry once the platform's database budget for one turn is used up, instead of giving up.
+- On AmericasM, a bound parameter inside FLOOR is passed once for each place the rewritten statement uses it, so such statements no longer fail with more placeholders than parameters.
+- On AmericasM, index checks through information_schema.STATISTICS report no index, and ALTER TABLE ... ADD INDEX becomes CREATE INDEX IF NOT EXISTS, so migrations that add an index no longer stop.
+- On AmericasM, UPDATE and DELETE with ORDER BY or LIMIT pick their rows by rowid, because SQLite does not accept those clauses there.
+- On AmericasM, ALTER TABLE with several ADD COLUMN is sent as one ALTER TABLE per column, because SQLite adds one column at a time. Migrations such as the one adding chem_purity and chem_yield to fn_crime batches no longer leave the columns out.
+- On AmericasM, each resource registers one platform callback and fn_bridge routes server callbacks to their handlers by name, so resources with more than 64 callbacks no longer hit the platform limit. A client asking for a callback of another resource is sent to that resource by fn_bridge. FiveM is unchanged.
+- On AmericasM, a statement whose last parameters are nil gets NULL in their place, as oxmysql does on FiveM. The platform dropped trailing nil values and refused the statement with "more '?' than the parameters given", so inserts with an empty optional column failed. FiveM is unchanged.
+- On AmericasM, JSON_UNQUOTE(JSON_EXTRACT(...)) is sent as JSON_EXTRACT(...), and JSON_UNQUOTE(COALESCE(...)) over JSON_EXTRACT calls as the COALESCE alone, because SQLite has no JSON_UNQUOTE and its JSON_EXTRACT already returns strings without quotes. A JSON null now reads as NULL there, where MySQL gives the text null. FiveM is unchanged.
+- On AmericasM, a duplicate column or key name error now reads Duplicate column name 'x' as on MySQL, so migrations that look for Duplicate skip a column that is already there. The platform text stays in the message. FiveM is unchanged.
+- On AmericasM, a statement with more than 32 parameters, the platform limit, is sent with its values written into the SQL as quoted literals. Text is quoted the way the platform reads it, so quotes, backslashes and comment marks in a value stay plain text, and infinite or NaN numbers become NULL. A value with a NUL byte, or one that is not text, a number or a boolean, keeps the old behaviour. fn_ledger's economy window with many tracked events no longer fails. FiveM is unchanged.
+
+Fixed
+- On AmericasM, xpcall waits for database answers and Wait as pcall does, and its error handler still gets the error. Before, a script that waited inside xpcall stopped with an error.
+- On AmericasM, a client asking for a server callback that no resource registered through fn_bridge goes to ox_lib, and each resource still registers its callbacks with ox_lib by name until the platform limit of 64.
+- On AmericasM, ReadFile finds resources inside [category] folders. Before, it only looked next to fn_bridge, so files of resources in another category folder could not be read.
+- On AmericasM, a SELECT with no table that ends with a semicolon or has WHERE, GROUP BY, HAVING, ORDER BY or LIMIT gets FROM fn_bridge_dual before those clauses.
+- On AmericasM, ALTER TABLE with several ADD COLUMN splits only on commas outside quotes, so DEFAULT 'a, b' stays whole. When it runs again, columns that already exist are skipped and the missing ones are added; the duplicate column error still reaches the script, as on MySQL.
+- On AmericasM, CREATE TABLE columns named like a key, such as unique_id, check_in or primary_owner, stay columns in their place, and a comma or parenthesis inside a quoted default no longer splits a column.
+- On AmericasM, a script that starts more threads than the platform allows (64 per resource, counting pending SetTimeout) no longer stops at load. CreateThread and SetTimeout past the limit run the function on a shared bridge thread with the same Wait and await behaviour; other errors still reach the script. FiveM is unchanged.
+- On AmericasM, LoadResourceFile returns files that are not UTF-8 text, such as images and fonts, byte for byte, and finds resources added after fn_bridge started.
+- On AmericasM, CONVERT(value USING charset) becomes the value. Outside CREATE and ALTER, a value with COLLATE utf8mb4_..._ci and the value it is compared with are both lowered and stripped of common Latin accents in the query, so name checks such as IsNameTaken in the qb and esx adapters treat Łukasz Żak and łukasz żak, or Jürgen and JURGEN, as the same name. The platform database folds case only for ASCII and has no accent-insensitive collation. COLLATE utf8mb4_bin becomes COLLATE BINARY. A query that would grow past the platform's 16 KB statement limit this way compares ASCII letters without case instead.
+- On AmericasM, SetRoutingBucketPopulationEnabled does nothing instead of logging an error on every start. The platform sets population for the whole server in server.toml [world], so a bucket cannot turn its population off there.
+- On AmericasM, LoadResourceFile of a file that does not exist returns nil without calling the platform's LoadResourceFile, which only logs that it is not supported.
+
+## 1.7.28 (2026-12-19)
+
+Added
+- FN_BRIDGE.INVENTORY.GetTrunkItems(plate) returns the items in a vehicle trunk, for a K9 search or a police check. It works on ox_inventory, qb-inventory and fn_inventory. ox_inventory and qb-inventory only see a trunk loaded since the restart, fn_inventory loads it when asked. A bad plate returns an empty list.
+- Discord DM kinds coins_added, jail_sentence, ban_temp and ban_perm, sent every time with no daily limit. FN_BRIDGE.DISCORD.Notify also takes 'discord:<id>' as the target, for a player who was just banned and dropped.
+
+Fixed
+- FN_TARGET.RemoveGlobalVehicle on ox_target also takes a list of option names as strings, like RemoveGlobalPed. Before, such a list removed nothing.
+
 ## 1.7.27 (2026-12-15)
 
 Added

@@ -126,7 +126,7 @@ FN_BRIDGE.Guarded = function(target, key, name, guard)
     target[name] = wrapper
 end
 
-local Fallback = { GetItemCount = 0, GetMoney = 0, GetPlayerItems = {}, GetStashItems = {}, GetLoadout = {}, GetVehicleCatalog = {}, GetItemList = {} }
+local Fallback = { GetItemCount = 0, GetMoney = 0, GetPlayerItems = {}, GetStashItems = {}, GetTrunkItems = {}, GetLoadout = {}, GetVehicleCatalog = {}, GetItemList = {} }
 local Failed = {}
 
 local function Safe(key, name, fn, ...)
@@ -310,6 +310,21 @@ end
 
 FN_BRIDGE.frameworkName = DetectFrom(FrameworkOrder, Config.Framework, 'standalone', nil, 'framework', { 'standalone' })
 FN_BRIDGE.inventoryName = Config.InventorySystem ~= 'none' and DetectFrom(InventoryOrder, Config.InventorySystem, nil, nil, 'inventory', { 'none' }) or nil
+-- AmericasM reports a resource as missing until its VM loads, and fn_inventory depends on fn_bridge, so with nothing found its adapter waits for it to start.
+FN_BRIDGE.inventoryLate = FnBridgeAmericasM and Config.InventorySystem ~= 'none' and not FN_BRIDGE.inventoryName and {} or nil
+FN_BRIDGE.OnLateInventory = function(event, resolve)
+    if not FN_BRIDGE.inventoryLate then return end
+
+    AddEventHandler(event, function(resource)
+        local setup = FN_BRIDGE.inventoryLate and FN_BRIDGE.inventoryLate[resource]
+        if not setup then return end
+
+        FN_BRIDGE.inventoryLate, FN_BRIDGE.inventoryName = nil, resource
+        setup()
+        resolve(resource)
+        TriggerEvent('fn_bridge/onInventoryReady', resource)
+    end)
+end
 FN_BRIDGE.notifyName = DetectFrom(NotifyOrder, Config.NotifySystem, 'framework', FrameworkAliases)
 FN_BRIDGE.helpTextName = DetectFrom(HelpTextOrder, Config.ShowHelpSystem, 'framework', FrameworkAliases)
 FN_BRIDGE.targetName = DetectFrom(TargetOrder, Config.TargetSystem, nil, nil, 'target', { 'none' })
@@ -385,7 +400,7 @@ FN_BRIDGE.SocietyContract = {
 FN_BRIDGE.InventoryContract = {
     client = { 'OpenInventory', 'GetItemCount', 'HasItem', 'GetItemData' },
     server = { 'GetPlayerItems', 'AddItem', 'RemoveItem', 'GetItemCount', 'HasItem', 'GetItemSlot', 'SetMetadata', 'CanCarry', 'ItemExists', 'DefineItems', 'GetMaxWeight', 'SetMaxWeight', 'GetLoadout', 'RemoveLoadout', 'AddLoadout',
-        'RegisterStash', 'GetStashItems', 'AddStashItem', 'RemoveStashItem', 'ClearStash', 'OpenStash', 'OnStash', 'OnShopBuy', 'RegisterUsable' },
+        'RegisterStash', 'GetStashItems', 'GetTrunkItems', 'AddStashItem', 'RemoveStashItem', 'ClearStash', 'OpenStash', 'OnStash', 'OnShopBuy', 'RegisterUsable' },
 }
 
 FN_BRIDGE.FrameworkContract = {
@@ -446,6 +461,39 @@ FN_BRIDGE.TargetContract = {
     'RemoveZone',
     'DisableTargeting',
 }
+
+FN_BRIDGE.GameContract = {
+    client = {
+        'Map', 'LoadModel', 'IsModelLoaded', 'ReleaseModel', 'ModelExists', 'GetModelSize',
+        'SpawnPed', 'SpawnObject', 'SpawnVehicle', 'ClonePed', 'DeleteEntity', 'SetEntity', 'AttachEntity', 'DetachEntity', 'GetBoneCoords',
+        'GetClothing', 'GetComponent', 'SetComponent', 'GetProp', 'SetProp', 'ClearProps', 'ResetClothing', 'RandomClothing',
+        'PlayScenario', 'IsInScenario', 'LoadAnimDict', 'IsAnimDictLoaded', 'ReleaseAnimDict', 'PlayAnim', 'StopAnim', 'IsPlayingAnim', 'ClearTasks',
+        'LoadClipSet', 'ReleaseClipSet', 'SetWalkStyle',
+        'CreateCamera', 'SetCamera', 'InterpolateCamera', 'RenderCameras', 'DestroyCamera', 'ShakeCamera', 'SetFocus', 'LoadCollision',
+        'BlurIn', 'BlurOut', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',
+        'SetWaypoint', 'GetWaypoint', 'AddBlip', 'SetBlip', 'RemoveBlip', 'GetBlips', 'GetBlipCoords', 'GetStreetName', 'GetZoneName',
+        'PlaySound', 'DisableControls', 'GetControlLabel', 'SetClock', 'Raycast', 'DrawLine',
+    },
+    server = { 'Map', 'GetVehicleHealth' },
+}
+
+FN_BRIDGE.GameProviders = {}
+
+FN_BRIDGE.ResolveGame = function(side)
+    local name = Config.Game == 'auto' and 'gta5' or Config.Game
+    local provider = FN_BRIDGE.GameProviders[name]
+    if not provider then
+        print(('^3[fn_bridge] fn_bridge:game is %s, no such game provider, using gta5^0'):format(tostring(name)))
+        name, provider = 'gta5', FN_BRIDGE.GameProviders.gta5
+    end
+
+    local game = {}
+    for key, fn in pairs(provider or {}) do game[key] = fn end
+    FN_BRIDGE.gameName = name
+    FN_BRIDGE.FillContract('GAME', game, FN_BRIDGE.GameContract[side], name)
+
+    return game
+end
 
 FN_BRIDGE.NormalizeItem = function(rawItem)
     if type(rawItem) ~= 'table' or not rawItem.name then return false end

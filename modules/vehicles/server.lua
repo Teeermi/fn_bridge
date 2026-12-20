@@ -101,7 +101,7 @@ local function ImpoundColumn(columns)
 end
 
 local function Trim(plate)
-    return type(plate) == 'string' and plate:match('^%s*(.-)%s*$') or ''
+    return type(plate) == 'string' and plate:gsub('^%s+', ''):gsub('%s+$', '') or ''
 end
 
 local function Percent(value, max)

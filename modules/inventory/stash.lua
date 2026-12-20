@@ -1,8 +1,6 @@
-local I = FN_INVENTORY
-if not I then return end
+if not FN_INVENTORY then return end
 
-local Ox, Qb = FN_BRIDGE.IsInventory('ox_inventory') or FN_BRIDGE.IsInventory('fn_inventory'), FN_BRIDGE.IsInventory('qb-inventory')
-local OxRes = FN_BRIDGE.IsInventory('fn_inventory') and 'fn_inventory' or 'ox_inventory'
+local Ox, Qb, OxRes
 local Stashes, Hooks, Usable = {}, {}, {}
 
 local function Id(value)
@@ -52,168 +50,188 @@ FN_STASH = {
     end,
 }
 
-if Ox or Qb then
-    I.RegisterStash = function(id, opts)
-        id, opts = Id(id), type(opts) == 'table' and opts or {}
-        if not id then return false end
+-- Runs again for an adapter that starts late (fn_inventory on AmericasM, shared/init.lua).
+local function Augment(I)
+    Ox, Qb = FN_BRIDGE.IsInventory('ox_inventory') or FN_BRIDGE.IsInventory('fn_inventory'), FN_BRIDGE.IsInventory('qb-inventory')
+    OxRes = FN_BRIDGE.IsInventory('fn_inventory') and 'fn_inventory' or 'ox_inventory'
 
-        local stash = {
-            label = type(opts.label) == 'string' and opts.label:sub(1, 64) or id,
-            slots = math.min(math.max(math.floor(tonumber(opts.slots) or 50), 1), 500),
-            weight = math.max(math.floor(tonumber(opts.weight) or 100000), 1),
-            owner = (type(opts.owner) == 'string' or opts.owner == true) and opts.owner or nil,
-            groups = type(opts.groups) == 'table' and opts.groups or nil,
-        }
-        Stashes[id] = stash
+    if Ox or Qb then
+        I.RegisterStash = function(id, opts)
+            id, opts = Id(id), type(opts) == 'table' and opts or {}
+            if not id then return false end
 
-        if Ox then return select(2, Export(OxRes, 'RegisterStash', id, stash.label, stash.slots, stash.weight, stash.owner, stash.groups, opts.coords)) end
+            local stash = {
+                label = type(opts.label) == 'string' and opts.label:sub(1, 64) or id,
+                slots = math.min(math.max(math.floor(tonumber(opts.slots) or 50), 1), 500),
+                weight = math.max(math.floor(tonumber(opts.weight) or 100000), 1),
+                owner = (type(opts.owner) == 'string' or opts.owner == true) and opts.owner or nil,
+                groups = type(opts.groups) == 'table' and opts.groups or nil,
+            }
+            Stashes[id] = stash
 
-        return select(2, Export('qb-inventory', 'CreateInventory', id, { label = stash.label, maxweight = stash.weight, slots = stash.slots }))
-    end
+            if Ox then return select(2, Export(OxRes, 'RegisterStash', id, stash.label, stash.slots, stash.weight, stash.owner, stash.groups, opts.coords)) end
 
-    I.GetStashItems = function(id)
-        id = Id(id)
-        if not id then return {} end
-        if Ox then return FN_BRIDGE.NormalizeItems(Export(OxRes, 'GetInventoryItems', id)) end
-
-        Export('qb-inventory', 'CreateInventory', id, FN_STASH.Data(id))
-        local inventory = Export('qb-inventory', 'GetInventory', id)
-
-        return FN_BRIDGE.NormalizeItems(type(inventory) == 'table' and inventory.items)
-    end
-
-    I.AddStashItem = function(id, itemName, count, metadata)
-        id, count = Id(id), Count(count)
-        if not id or not count or type(itemName) ~= 'string' then return false end
-        if Ox then return Export(OxRes, 'AddItem', id, itemName, count, metadata) and true or false end
-
-        Export('qb-inventory', 'CreateInventory', id, FN_STASH.Data(id))
-
-        return Export('qb-inventory', 'AddItem', id, itemName, count, false, metadata, 'fn_bridge') and true or false
-    end
-
-    I.RemoveStashItem = function(id, itemName, count, metadata)
-        id, count = Id(id), Count(count)
-        if not id or not count or type(itemName) ~= 'string' then return false end
-        if Ox then return Export(OxRes, 'RemoveItem', id, itemName, count, metadata) and true or false end
-
-        local slot
-        for _, item in ipairs(I.GetStashItems(id)) do
-            if item.name == itemName and item.count >= count and FN_BRIDGE.MetadataMatches(item.metadata, metadata) then
-                slot = item.slot
-                break
-            end
+            return select(2, Export('qb-inventory', 'CreateInventory', id, { label = stash.label, maxweight = stash.weight, slots = stash.slots }))
         end
 
-        return slot and Export('qb-inventory', 'RemoveItem', id, itemName, count, slot, 'fn_bridge') and true or false
-    end
+        I.GetStashItems = function(id)
+            id = Id(id)
+            if not id then return {} end
+            if Ox then return FN_BRIDGE.NormalizeItems(Export(OxRes, 'GetInventoryItems', id)) end
 
-    I.ClearStash = function(id)
-        id = Id(id)
-        if not id then return false end
-        if Ox then return select(2, Export(OxRes, 'ClearInventory', id)) end
+            Export('qb-inventory', 'CreateInventory', id, FN_STASH.Data(id))
+            local inventory = Export('qb-inventory', 'GetInventory', id)
 
-        Export('qb-inventory', 'CreateInventory', id, FN_STASH.Data(id))
+            return FN_BRIDGE.NormalizeItems(type(inventory) == 'table' and inventory.items)
+        end
 
-        return select(2, Export('qb-inventory', 'ClearStash', id))
-    end
+        -- shortcut: ox_inventory and qb-inventory only see a trunk loaded since restart (fn_inventory loads it on demand), add a DB read when a script must search never opened trunks there
+        I.GetTrunkItems = function(plate)
+            plate = type(plate) == 'string' and plate:match('^%s*(.-)%s*$')
+            if not plate or plate == '' or #plate > 8 or not plate:match('^[%w ]+$') then return {} end
+            if Ox then return FN_BRIDGE.NormalizeItems(Export(OxRes, 'GetInventoryItems', 'trunk' .. plate)) end
 
-    I.OpenStash = function(playerId, id)
-        playerId, id = tonumber(playerId), Id(id)
-        if not playerId or not id or not GetPlayerName(playerId) then return false end
-        if Ox then return select(2, Export(OxRes, 'forceOpenInventory', playerId, 'stash', id)) end
+            local inventory = Export('qb-inventory', 'GetInventory', 'trunk-' .. plate)
 
-        return select(2, Export('qb-inventory', 'OpenInventory', playerId, id, FN_STASH.Data(id)))
-    end
-end
+            return FN_BRIDGE.NormalizeItems(type(inventory) == 'table' and inventory.items)
+        end
 
-local function Track(id)
-    local resource = GetInvokingResource() or FN_BRIDGE.resourceName
-    Hooks[resource] = Hooks[resource] or {}
-    table.insert(Hooks[resource], id)
-end
+        I.AddStashItem = function(id, itemName, count, metadata)
+            id, count = Id(id), Count(count)
+            if not id or not count or type(itemName) ~= 'string' then return false end
+            if Ox then return Export(OxRes, 'AddItem', id, itemName, count, metadata) and true or false end
 
-if Ox then
-    I.OnStash = function(prefix, cb)
-        if (prefix ~= nil and not Id(prefix)) or not FN_BRIDGE.Callable(cb) then return false end
+            Export('qb-inventory', 'CreateInventory', id, FN_STASH.Data(id))
 
-        local id = Export(OxRes, 'registerHook', 'swapItems', function(p)
-            local put = p.toType == 'stash'
-            local stash = put and p.toInventory or p.fromType == 'stash' and p.fromInventory or nil
-            if type(stash) ~= 'string' or (prefix and stash:sub(1, #prefix) ~= prefix) then return end
+            return Export('qb-inventory', 'AddItem', id, itemName, count, false, metadata, 'fn_bridge') and true or false
+        end
 
-            local item = type(p.fromSlot) == 'table' and p.fromSlot or {}
-            pcall(cb, { playerId = p.source, stash = stash, action = put and 'put' or 'take', item = item.name, count = tonumber(p.count) or item.count, metadata = item.metadata })
-        end, prefix and { inventoryFilter = { '^' .. prefix:gsub('[%-%.]', '%%%0') } } or {})
-        if not id then return false end
+        I.RemoveStashItem = function(id, itemName, count, metadata)
+            id, count = Id(id), Count(count)
+            if not id or not count or type(itemName) ~= 'string' then return false end
+            if Ox then return Export(OxRes, 'RemoveItem', id, itemName, count, metadata) and true or false end
 
-        Track(id)
-
-        return true
-    end
-
-    I.OnGive = function(cb)
-        if OxRes ~= 'fn_inventory' or not FN_BRIDGE.Callable(cb) then return false end
-
-        local id = Export(OxRes, 'registerHook', 'giveItem', function(p)
-            local ok, allow = pcall(cb, { playerId = p.source, target = p.target, item = p.item, count = p.count })
-            if ok and allow == false then return false end
-        end, {})
-        if not id then return false end
-
-        Track(id)
-
-        return true
-    end
-
-    I.OnShopBuy = function(cb)
-        if not FN_BRIDGE.Callable(cb) then return false end
-
-        local id = Export(OxRes, 'registerHook', 'buyItem', function(p)
-            pcall(cb, { playerId = p.source, shop = p.shopType, item = p.itemName, count = p.count, price = p.totalPrice or p.price, currency = p.currency or 'money' })
-        end, {})
-        if not id then return false end
-
-        Track(id)
-
-        return true
-    end
-end
-
-I.RegisterUsable = function(itemName, predicate, onUse)
-    local handler = type(predicate) == 'string' and onUse
-    if handler then predicate, onUse = nil, nil end
-    if type(itemName) ~= 'string' or itemName == '' then return false end
-    if not (handler and FN_BRIDGE.Callable(handler)) and not (FN_BRIDGE.Callable(predicate) and FN_BRIDGE.Callable(onUse)) then return false end
-
-    local resource = GetInvokingResource() or FN_BRIDGE.resourceName
-    local list = Usable[itemName]
-    if not list then
-        list = {}
-        Usable[itemName] = list
-        FN_FRAMEWORK.RegisterUsableItem(itemName, function(player, item)
-            local playerId = type(player) == 'table' and tonumber(player.source)
-            if not playerId then return end
-
-            for _, entry in ipairs(Usable[itemName]) do
-                if entry.handler then
-                    local ok, done = pcall(entry.handler, playerId, item)
-                    if ok and done then return end
-                else
-                    local ok, yes = pcall(entry.predicate, playerId, item)
-                    if ok and yes then return pcall(entry.onUse, playerId, item) end
+            local slot
+            for _, item in ipairs(I.GetStashItems(id)) do
+                if item.name == itemName and item.count >= count and FN_BRIDGE.MetadataMatches(item.metadata, metadata) then
+                    slot = item.slot
+                    break
                 end
             end
-        end)
+
+            return slot and Export('qb-inventory', 'RemoveItem', id, itemName, count, slot, 'fn_bridge') and true or false
+        end
+
+        I.ClearStash = function(id)
+            id = Id(id)
+            if not id then return false end
+            if Ox then return select(2, Export(OxRes, 'ClearInventory', id)) end
+
+            Export('qb-inventory', 'CreateInventory', id, FN_STASH.Data(id))
+
+            return select(2, Export('qb-inventory', 'ClearStash', id))
+        end
+
+        I.OpenStash = function(playerId, id)
+            playerId, id = tonumber(playerId), Id(id)
+            if not playerId or not id or not GetPlayerName(playerId) then return false end
+            if Ox then return select(2, Export(OxRes, 'forceOpenInventory', playerId, 'stash', id)) end
+
+            return select(2, Export('qb-inventory', 'OpenInventory', playerId, id, FN_STASH.Data(id)))
+        end
     end
 
-    for i = #list, 1, -1 do
-        if list[i].resource == resource then table.remove(list, i) end
+    local function Track(id)
+        local resource = GetInvokingResource() or FN_BRIDGE.resourceName
+        Hooks[resource] = Hooks[resource] or {}
+        table.insert(Hooks[resource], id)
     end
-    list[#list + 1] = { resource = resource, predicate = predicate, onUse = onUse, handler = handler or nil }
 
-    return true
+    if Ox then
+        I.OnStash = function(prefix, cb)
+            if (prefix ~= nil and not Id(prefix)) or not FN_BRIDGE.Callable(cb) then return false end
+
+            local id = Export(OxRes, 'registerHook', 'swapItems', function(p)
+                local put = p.toType == 'stash'
+                local stash = put and p.toInventory or p.fromType == 'stash' and p.fromInventory or nil
+                if type(stash) ~= 'string' or (prefix and stash:sub(1, #prefix) ~= prefix) then return end
+
+                local item = type(p.fromSlot) == 'table' and p.fromSlot or {}
+                pcall(cb, { playerId = p.source, stash = stash, action = put and 'put' or 'take', item = item.name, count = tonumber(p.count) or item.count, metadata = item.metadata })
+            end, prefix and { inventoryFilter = { '^' .. prefix:gsub('[%-%.]', '%%%0') } } or {})
+            if not id then return false end
+
+            Track(id)
+
+            return true
+        end
+
+        I.OnGive = function(cb)
+            if OxRes ~= 'fn_inventory' or not FN_BRIDGE.Callable(cb) then return false end
+
+            local id = Export(OxRes, 'registerHook', 'giveItem', function(p)
+                local ok, allow = pcall(cb, { playerId = p.source, target = p.target, item = p.item, count = p.count })
+                if ok and allow == false then return false end
+            end, {})
+            if not id then return false end
+
+            Track(id)
+
+            return true
+        end
+
+        I.OnShopBuy = function(cb)
+            if not FN_BRIDGE.Callable(cb) then return false end
+
+            local id = Export(OxRes, 'registerHook', 'buyItem', function(p)
+                pcall(cb, { playerId = p.source, shop = p.shopType, item = p.itemName, count = p.count, price = p.totalPrice or p.price, currency = p.currency or 'money' })
+            end, {})
+            if not id then return false end
+
+            Track(id)
+
+            return true
+        end
+    end
+
+    I.RegisterUsable = function(itemName, predicate, onUse)
+        local handler = type(predicate) == 'string' and onUse
+        if handler then predicate, onUse = nil, nil end
+        if type(itemName) ~= 'string' or itemName == '' then return false end
+        if not (handler and FN_BRIDGE.Callable(handler)) and not (FN_BRIDGE.Callable(predicate) and FN_BRIDGE.Callable(onUse)) then return false end
+
+        local resource = GetInvokingResource() or FN_BRIDGE.resourceName
+        local list = Usable[itemName]
+        if not list then
+            list = {}
+            Usable[itemName] = list
+            FN_FRAMEWORK.RegisterUsableItem(itemName, function(player, item)
+                local playerId = type(player) == 'table' and tonumber(player.source)
+                if not playerId then return end
+
+                for _, entry in ipairs(Usable[itemName]) do
+                    if entry.handler then
+                        local ok, done = pcall(entry.handler, playerId, item)
+                        if ok and done then return end
+                    else
+                        local ok, yes = pcall(entry.predicate, playerId, item)
+                        if ok and yes then return pcall(entry.onUse, playerId, item) end
+                    end
+                end
+            end)
+        end
+
+        for i = #list, 1, -1 do
+            if list[i].resource == resource then table.remove(list, i) end
+        end
+        list[#list + 1] = { resource = resource, predicate = predicate, onUse = onUse, handler = handler or nil }
+
+        return true
+    end
 end
+
+Augment(FN_INVENTORY)
+FN_STASH.Augment = Augment
 
 FN_STASH.Release = function(resource)
     for _, id in ipairs(Hooks[resource] or {}) do Export(OxRes, 'removeHooks', id) end

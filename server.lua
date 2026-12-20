@@ -2,11 +2,11 @@ local ReadyTimeoutMs = 30000
 local isReady = false
 local Finish
 
-exports('GetBridge', function()
+exports('GetBridge', function(shape)
     if not isReady and FN_FRAMEWORK and FN_HELPER then Finish() end
     if not isReady then return nil end
 
-    return FN_BRIDGE
+    return shape and FnBridgeShape and FnBridgeShape(FN_BRIDGE) or FN_BRIDGE
 end)
 
 exports('Provide', FN_BRIDGE.Provide)
@@ -140,10 +140,13 @@ Finish = function()
     FN_BRIDGE.RADIAL = FN_BRIDGE.UnavailableNamespace('RADIAL', 'client side only', { 'Add', 'Remove' })
     FN_BRIDGE.HUD = FN_BRIDGE.UnavailableNamespace('HUD', 'client side only', { 'SetStatus', 'ClearStatus' })
     FN_BRIDGE.EMOTE = FN_BRIDGE.UnavailableNamespace('EMOTE', 'client side only', { 'IsPlaying', 'Cancel' })
+    FN_BRIDGE.GAME = FN_BRIDGE.UnavailableNamespace('GAME', 'client side only', FN_BRIDGE.GameContract.client)
+    local serverGame = FN_BRIDGE.ResolveGame('server')
+    for _, key in ipairs(FN_BRIDGE.GameContract.server) do FN_BRIDGE.GAME[key] = serverGame[key] end
     FN_BRIDGE.SOCIETY = Resolve('SOCIETY', FN_SOCIETY, FN_BRIDGE.SocietyContract, FN_BRIDGE.societyName or '_default')
 
     FN_FRAMEWORK.GetItemList = FN_FRAMEWORK.GetItemList or function() return {} end
-    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'VEHICLES', 'NOTIFY', 'HELPER', 'KEYS', 'CHARACTERS', 'DISPATCH', 'PHONE', 'MEDIA', 'HTTP', 'DEATH', 'HOUSING', 'SOCIETY', 'VOICE', 'WEATHER', 'JAIL', 'BILLING', 'COINS', 'CRIME', 'STAFF', 'DOORS', 'APPEARANCE', 'INTERACT' }) do
+    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'VEHICLES', 'NOTIFY', 'HELPER', 'KEYS', 'CHARACTERS', 'DISPATCH', 'PHONE', 'MEDIA', 'HTTP', 'DEATH', 'HOUSING', 'SOCIETY', 'VOICE', 'WEATHER', 'JAIL', 'BILLING', 'COINS', 'CRIME', 'STAFF', 'DOORS', 'APPEARANCE', 'INTERACT', 'GAME' }) do
         FN_BRIDGE.Overridable(namespace, FN_BRIDGE[namespace])
     end
     GuardInventory(FN_BRIDGE.INVENTORY)
@@ -183,12 +186,20 @@ Finish = function()
             { 'clothing', FN_APPEARANCE.Name() or 'none detected', FN_APPEARANCE.Name() and 'ok' or 'fallback' },
             { 'radio', FN_VOICE.Name() or 'none detected', FN_VOICE.Name() and 'ok' or 'fallback' },
             { 'weather', FN_WEATHER.Name() or 'none detected', FN_WEATHER.Name() and 'ok' or 'fallback' },
+            { 'game', FN_BRIDGE.gameName, 'ok' },
             { 'web', FN_HTTP.Tunnel() and 'tunnel only' or 'direct', 'ok' },
         })
     end)
 
     return true
 end
+
+local defineItems = FN_INVENTORY and FN_INVENTORY.DefineItems
+FN_BRIDGE.OnLateInventory('onResourceStart', function(name)
+    FN_INVENTORY.DefineItems = FN_INVENTORY.DefineItems or defineItems
+    if FN_STASH then FN_STASH.Augment(FN_INVENTORY) end
+    if isReady then FN_BRIDGE.INVENTORY = Resolve('INVENTORY', InventoryDefaults(FN_INVENTORY), FN_BRIDGE.InventoryContract.server, name) end
+end)
 
 local function FrameworkLoadedModule()
     local deadline = GetGameTimer() + ReadyTimeoutMs

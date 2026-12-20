@@ -81,7 +81,7 @@ end
 FN_LOG.Clean = function(resource, channel, event, playerId, data)
     resource = type(resource) == 'string' and resource or 'unknown'
     if type(channel) ~= 'string' or not Channels[channel] then return Reject(resource, ChannelHint) end
-    if type(event) ~= 'string' or #event > 64 or not event:match('^[%w_%-]+[%w_%.%-]*$') then return Reject(resource, 'event must be a short name like shop.buy') end
+    if type(event) ~= 'string' or #event > 64 or not event:match('^[%w_%-][%w_%.%-]*$') then return Reject(resource, 'event must be a short name like shop.buy') end
     if playerId ~= nil and (type(playerId) ~= 'number' or playerId < 0 or playerId % 1 ~= 0) then return Reject(resource, 'playerId must be a server id or nil') end
     if data ~= nil and type(data) ~= 'table' then return Reject(resource, 'data must be a table or nil') end
 

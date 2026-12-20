@@ -2,11 +2,11 @@ local ReadyTimeoutMs = 30000
 local isReady = false
 local Finish
 
-exports('GetBridge', function()
+exports('GetBridge', function(shape)
     if not isReady and FN_FRAMEWORK and FN_HELPER then Finish() end
     if not isReady then return nil end
 
-    return FN_BRIDGE
+    return shape and FnBridgeShape and FnBridgeShape(FN_BRIDGE) or FN_BRIDGE
 end)
 
 exports('Provide', FN_BRIDGE.Provide)
@@ -89,6 +89,7 @@ Finish = function()
     FN_BRIDGE.RADIAL = FN_RADIAL
     FN_BRIDGE.HUD = FN_HUD
     FN_BRIDGE.EMOTE = FN_EMOTE
+    FN_BRIDGE.GAME = FN_BRIDGE.ResolveGame('client')
     FN_BRIDGE.HOUSING = FN_BRIDGE.UnavailableNamespace('HOUSING', 'server side only', { 'Running', 'List', 'IsLocked', 'SetLocked', 'ForSale', 'Starters', 'Resume', 'Prepare', 'Giver', 'Give' })
     FN_BRIDGE.CHARACTERS = FN_CHARACTERS or FN_BRIDGE.UnavailableNamespace('CHARACTERS', 'no framework adapter loaded', FN_BRIDGE.CharactersContract.client)
     FN_BRIDGE.APPEARANCE = FN_APPEARANCE
@@ -96,7 +97,7 @@ Finish = function()
     FN_BRIDGE.INTERACT = FN_INTERACT
     for _, key in ipairs({ 'Has', 'Do', 'Is' }) do FN_INTERACT[key] = FN_BRIDGE.UnsupportedFunction('INTERACT', key, 'server side only') end
 
-    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'NOTIFY', 'PROGRESS', 'TARGET', 'HELPER', 'PICKER', 'KEYS', 'DEATH', 'VOICE', 'PREFS', 'CHARACTERS', 'APPEARANCE', 'INTERACT', 'RADIAL', 'HUD', 'EMOTE' }) do
+    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'NOTIFY', 'PROGRESS', 'TARGET', 'HELPER', 'PICKER', 'KEYS', 'DEATH', 'VOICE', 'PREFS', 'CHARACTERS', 'APPEARANCE', 'INTERACT', 'RADIAL', 'HUD', 'EMOTE', 'GAME' }) do
         FN_BRIDGE.Overridable(namespace, FN_BRIDGE[namespace])
     end
     FN_BRIDGE.Hookable(FN_BRIDGE.FRAMEWORK, 'GetNeeds', 'needs')
@@ -115,6 +116,10 @@ Finish = function()
 
     return true
 end
+
+FN_BRIDGE.OnLateInventory('onClientResourceStart', function()
+    if isReady then FN_BRIDGE.INVENTORY = ResolveInventory() end
+end)
 
 local function FrameworkLoadedModule()
     local deadline = GetGameTimer() + ReadyTimeoutMs

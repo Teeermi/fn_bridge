@@ -805,6 +805,81 @@ Shows a small bar next to hunger and thirst in fn_hud, for a status of your scri
 
 Works with fn_emotes, rpemotes-reborn, rpemotes, scully_emotemenu and dpemotes forks that kept the rpemotes exports. Without any of them both return `false`. A hands up key can call `Cancel` first and raise hands only when it returns `false`.
 
+## FN_BRIDGE.GAME (client)
+
+Game actions without game natives, so a script runs on FiveM, on AmericasM and later on another game with only a new provider. `Map()` and `GetVehicleHealth()` work on the server; every other function is client only and logs and returns `false` on the server.
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Map` | none | map key for config tables keyed by map, `'gta5'` today |
+| `GetVehicleHealth` | `vehicle` (server only) | `body, engine`, or `nil` without a vehicle. Where the game cannot read them it logs once and returns `1000.0, 1000.0` (undamaged) |
+| `ModelExists` | `model` (name or hash) | `true` when the game has it |
+| `LoadModel` | `model, timeout?` (ms, default 10000) | hash, or `nil` when it is missing or did not load (the request stays, release it with `ReleaseModel` if you give up) |
+| `IsModelLoaded` | `model` (name or hash) | `true` when it is loaded now. Never requests it |
+| `ReleaseModel` | `model` | none |
+| `GetModelSize` | `model` | `min, max` vectors |
+| `SpawnPed` | `model, coords, opts?` | ped handle or `nil` |
+| `SpawnObject` | `model, coords, opts?` | object handle or `nil` |
+| `SpawnVehicle` | `model, coords, opts?` | vehicle handle or `nil` |
+| `ClonePed` | `ped, opts?` | ped handle, or `nil` when the source ped or the clone does not exist |
+| `DeleteEntity` | `entity` | `true` when it existed |
+| `SetEntity` | `entity, opts` | `true` |
+| `AttachEntity` | `entity, target, { bone?, boneIndex?, offset?, rot?, detachWhenDead?, soft?, collision?, isPed?, vertex?, fixedRot? }` | none |
+| `DetachEntity` | `entity, { dynamic?, collision? }` | none |
+| `GetBoneCoords` | `ped, bone, offset?` | vector |
+| `GetClothing` | `ped` | `{ components = { [slot] = { drawable, texture, palette } }, props = { [slot] = { drawable, texture } } }` |
+| `GetComponent` / `SetComponent` | `ped, slot` / `ped, slot, drawable, texture?, palette?` | `drawable, texture, palette` / none |
+| `GetProp` / `SetProp` | `ped, slot` / `ped, slot, index, texture?, attach?` | `drawable, texture` / none. An index below 0 clears the slot |
+| `ClearProps`, `ResetClothing` | `ped` | none |
+| `RandomClothing` | `ped, props?` | none |
+| `PlayScenario` | `ped, name, { coords?, heading?, duration?, enter?, sitting? }` | none |
+| `IsInScenario` | `ped` | boolean |
+| `LoadAnimDict` | `dict, timeout?` (ms, default 5000; `0` only requests it and returns at once) | `true`, or `false` when it did not load |
+| `IsAnimDictLoaded` | `dict` | `true` when it is loaded now. Never requests it |
+| `ReleaseAnimDict` | `dict` | none |
+| `PlayAnim` | `ped, dict, clip, { flag?, duration?, blendIn?, blendOut?, rate?, timeout?, release? }` | `true`, or `false` when the dictionary did not load. The dictionary stays loaded unless `release = true` |
+| `StopAnim` | `ped, dict, clip, blendOut?` | none |
+| `IsPlayingAnim` | `ped, dict, clip, flag?` | boolean |
+| `ClearTasks` | `ped, immediately?` | none |
+| `LoadClipSet` | `clipset, timeout?` (ms, default 5000) | `true`, or `false` when it did not load |
+| `ReleaseClipSet` | `clipset` | none |
+| `SetWalkStyle` | `ped, clipset or nil, blend?` | `true` when the walk style is set or reset, `false` when the clipset does not load. `nil` resets it |
+| `CreateCamera` | `{ coords?, rot?, fov?, name?, active?, keep? }` plus any `SetCamera` option | camera handle or `nil` |
+| `SetCamera` | `cam, { coords?, rot?, fov?, pointAt? (vector or entity), pointOffset?, attach? = { entity, offset?, rot?, hard?, relative? }, active? }` | none |
+| `InterpolateCamera` | `to, from, ms, easeCoords?, easeRot?` | none |
+| `RenderCameras` | `render, easeMs?, opts?` (`ease` forces the interpolation flag, default `easeMs > 0`; `allThreads = false` lets a stop request respect other script threads, default true) | none |
+| `DestroyCamera` | `cam, opts?` (`allThreads = true` destroys it even when another script thread owns it, default false) | none |
+| `ShakeCamera` | `cam or nil, name or nil, amplitude?, instant?` | none. `nil` cam shakes the gameplay camera, `nil` name stops it, at once unless `instant` is `false` |
+| `SetFocus` | `coords`, `entity` or `nil` | none. `nil` clears it |
+| `LoadCollision` | `coords` | none |
+| `BlurIn` / `BlurOut` | `ms?` | none |
+| `FadeOut` / `FadeIn` | `ms?, wait?` | none. `wait` blocks until the fade ends |
+| `HideHudThisFrame` | none | none, call it every frame |
+| `PlayScreenEffect` / `StopScreenEffect` | `name, duration?, loop?` / `name or nil` | none |
+| `SetTimecycle` | `name or nil, strength?` | none. `nil` clears it |
+| `SetTimecycleStrength` | `strength` | none. Changes the strength of the modifier already set |
+| `LoadScaleform` | `name, timeout?` | handle, or `nil` when it does not load in time (default 5000 ms) or the game has no scaleforms |
+| `DrawScaleform` | `handle` | none. Draws it full screen for this frame, call it every frame |
+| `ReleaseScaleform` | `handle` | none |
+| `SetWaypoint` / `GetWaypoint` | `coords or nil` / none | none / vector or `nil` |
+| `AddBlip` | `coords or entity, { sprite?, colour?, scale?, display?, shortRange?, alpha?, flash?, route?, routeColour?, radius?, label?, keep? }` | blip handle or `nil` |
+| `SetBlip` | `blip, opts` (same keys) | none |
+| `RemoveBlip` | `blip` | none |
+| `GetBlips` | `sprite` | List of every blip with that sprite, own or not. Empty when the platform cannot list blips |
+| `GetBlipCoords` | `blip` | `vector3`, or `nil` when the platform cannot read it |
+| `GetStreetName` | `coords` | `street, crossing or nil` |
+| `GetZoneName` | `coords` | zone code or `nil` |
+| `PlaySound` | `name, set, { coords?, range?, entity?, network?, flag? }` | none |
+| `DisableControls` | `{ controls }` or `'all'`, `group?` | none, call it every frame |
+| `GetControlLabel` | `control, group?` | button label such as `~INPUT_CONTEXT~`, or `nil` |
+| `SetClock` | `hour, minute?, second?`, or `nil` to give the clock back | none |
+| `Raycast` | `from, to, flags?, ignore?, radius?, waitMs?, options?` (waitMs runs an async probe and yields up to waitMs for the result; call it from a thread; options are the probe's ignore options, 7 by default) | `hit, coords, normal, entity` |
+| `DrawLine` | `from, to, r?, g?, b?, a?` | none |
+
+Spawn and entity `opts`: `heading` (else the coords' `w`), `network`, `timeout` for the model, `frozen`, `invincible`, `calm` (ignores the world), `noFlee`, `ragdoll`, `keepTask`, `visible`, `alpha` (`false` resets it), `collision`, `keepPhysics`, `health`, `mission`, `ground`, `rotation`, `offset` (place by the model's corner, not its centre), `scenario` for peds, `scriptHost` for peds and vehicles (a vehicle follows `network` unless it is set). Peds, objects, vehicles, blips and cameras made here are removed when the resource that made them stops; pass `keep = true` to keep one. A model that does not exist or does not load returns `nil`, so check the handle.
+
+`setr fn_bridge:game "auto"` picks the provider; `auto` means `gta5`, which covers FiveM and AmericasM. On AmericasM a few actions have no game function yet (spawning, clothing reads, blur, waypoints, frontend sounds): they log once and do nothing, and spawns return `nil`. Keep coordinates and models in config tables keyed by `GAME.Map()` so another map only needs new data.
+
 ## FN_BRIDGE.DEATH
 
 | Function | Side | Args | Returns |
@@ -870,11 +945,11 @@ end
 | --- | --- | --- |
 | `Notify` | `target`, `kind`, `data` | `true`, or `false` and `'input'`, `'nobot'`, `'nodiscord'`, `'limit'` or `'failed'` |
 
-- `target`: a server id or a character id. Offline characters work on Qbox (`users.discord`) and with fn_admin.
-- `kind`: `'loan_due'`, `'loan_overdue'`, `'business_idle'`, `'base_raid'` or `'base_upkeep'`. `data`: `amount` (whole number), `at` (unix time)
+- `target`: a server id, a character id or `'discord:<id>'` (for a player who was just dropped). Offline characters work on Qbox (`users.discord`) and with fn_admin.
+- `kind`: `'loan_due'`, `'loan_overdue'`, `'business_idle'`, `'base_raid'`, `'base_upkeep'`, `'coins_added'`, `'jail_sentence'`, `'ban_temp'` or `'ban_perm'`. `data`: `amount` (whole number), `at` (unix time)
   and `name` (up to 64 characters). FiveBot writes the message in the player's server language.
 - The DM goes through FiveBot (`fivebot_bridge`). Without it, `Notify` returns `false, 'nobot'` and does nothing else.
-- One character gets each kind at most once a day, `business_idle` once every 3 days and `base_raid` once every 30 minutes. FiveBot adds its own limits
+- One character gets each kind at most once a day, `business_idle` once every 3 days and `base_raid` once every 30 minutes. `coins_added`, `jail_sentence`, `ban_temp` and `ban_perm` go out every time. FiveBot adds its own limits
   and a button that turns the DMs off.
 - Also an export: `exports.fn_bridge:DiscordNotify(target, kind, data)`.
 
@@ -1091,6 +1166,7 @@ The server asks the host for a short lived upload link, so the API token never r
 | --- | --- | --- |
 | `RegisterStash` | `id`, `{ label, slots, weight, owner, groups }` | boolean |
 | `GetStashItems` | `id` | array of items |
+| `GetTrunkItems` | `plate` | array of items in the vehicle trunk. ox_inventory, qb-inventory and fn_inventory only. On ox_inventory and qb-inventory only a trunk loaded since restart, fn_inventory loads it on demand |
 | `AddStashItem` | `id`, `itemName`, `count`, `metadata` | boolean |
 | `RemoveStashItem` | `id`, `itemName`, `count`, `metadata` | boolean |
 | `ClearStash` | `id` | boolean |

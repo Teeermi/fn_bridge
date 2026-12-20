@@ -58,7 +58,7 @@ local function UserId(playerId)
 end
 
 local function TrimName(firstName, lastName)
-    return ((firstName or '') .. ' ' .. (lastName or '')):match('^%s*(.-)%s*$')
+    return (((firstName or '') .. ' ' .. (lastName or '')):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
 local function IdentityName(identity)
@@ -400,7 +400,7 @@ end
 FN_FRAMEWORK.SearchCharacters = function(query, limit)
     if type(query) ~= 'string' then return {} end
 
-    local safe = query:match('^%s*(.-)%s*$'):gsub('[%%_]', '')
+    local safe = query:gsub('^%s+', ''):gsub('%s+$', ''):gsub('[%%_]', '')
     if #safe < 2 or #safe > 64 then return {} end
 
     local rows = MySQL.query.await(('SELECT user_id, firstname, name FROM vrp_user_identities WHERE user_id = ? OR CONCAT(firstname, " ", name) LIKE ? LIMIT %d'):format(math.min(math.max(math.floor(tonumber(limit) or 10), 1), 10)), { tonumber(query) or -1, '%' .. safe .. '%' })
@@ -645,14 +645,5 @@ FN_FRAMEWORK.LinkInventory = function()
 
     return source ~= nil and SaveResourceFile('vrp', LinkFile, source, -1) and true or false
 end
-
-lib.callback.register('fn_bridge/server/checkPermissions', FN_FRAMEWORK.CheckPermissions)
-
-lib.callback.register('fn_bridge/server/getAccounts', function(source)
-    local player = FN_FRAMEWORK.GetPlayerFromId(source)
-    if not player then return end
-
-    return player.getAccounts()
-end)
 
 Config.DebugPrint('framework adapter loaded: vrp (server)')

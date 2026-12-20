@@ -33,6 +33,7 @@ Config = {
     Phone = Convar('phone', 'auto'),
     Voice = Convar('voice', 'auto'),
     Weather = Convar('weather', 'auto'),
+    Game = Convar('game', 'auto'),
     AdminGroups = admins,
     JobTypes = jobTypes,
     Counter = {

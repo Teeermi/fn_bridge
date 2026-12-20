@@ -71,12 +71,7 @@ FN_TARGET.AddGlobalVehicle = function(options)
 end
 
 FN_TARGET.RemoveGlobalVehicle = function(options)
-    local names = {}
-    for _, option in pairs(options) do
-        names[#names + 1] = option.name or option.label
-    end
-
-    OX_TARGET:removeGlobalVehicle(names)
+    OX_TARGET:removeGlobalVehicle(Names(options))
 end
 
 FN_TARGET.AddLocalEntity = function(entities, options)

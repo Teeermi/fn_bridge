@@ -11,7 +11,7 @@ local function Raw(playerId)
 end
 
 local function TrimName(firstName, lastName)
-    return ((firstName or '') .. ' ' .. (lastName or '')):match('^%s*(.-)%s*$')
+    return (((firstName or '') .. ' ' .. (lastName or '')):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
 local function PositiveAmount(amount)

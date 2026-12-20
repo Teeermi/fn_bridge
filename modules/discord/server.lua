@@ -4,7 +4,8 @@ FN_DISCORD = {}
 local D = FN_DISCORD
 local BOT = 'fivebot_bridge'
 -- Kind and the shortest gap between two DMs of that kind to one character. FiveBot keeps its own limits on top.
-local KINDS = { loan_due = 86400, loan_overdue = 86400, business_idle = 259200, base_raid = 1800, base_upkeep = 86400 }
+-- 0 means every one is sent: a purchase, a sentence and a ban each matter on their own.
+local KINDS = { loan_due = 86400, loan_overdue = 86400, business_idle = 259200, base_raid = 1800, base_upkeep = 86400, coins_added = 0, jail_sentence = 0, ban_temp = 0, ban_perm = 0 }
 local last = {}
 
 local function started(res)
@@ -23,6 +24,9 @@ end
 
 -- Returns the character key and the Discord user id, online or offline.
 local function resolve(target)
+    -- A player who was just dropped (a ban) has no server id left, so the caller passes 'discord:<id>'.
+    local raw = type(target) == 'string' and target:match('^discord:%d+$') and digits(target)
+    if raw then return 'discord:' .. raw, raw end
     if type(target) == 'number' then
         if math.type(target) ~= 'integer' or not GetPlayerName(target) then return nil end
         local ok, key = pcall(FN_FRAMEWORK.GetIdentifier, target)
@@ -43,7 +47,7 @@ local function resolve(target)
     return ch.key, id
 end
 
--- target: server id or character id. Returns true, or false with input, nobot, nodiscord, limit or failed.
+-- target: server id, character id or 'discord:<id>'. Returns true, or false with input, nobot, nodiscord, limit or failed.
 function D.Notify(target, kind, data)
     local window = type(kind) == 'string' and KINDS[kind]
     if not window or (data ~= nil and type(data) ~= 'table') then return false, 'input' end

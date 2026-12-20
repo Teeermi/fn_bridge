@@ -90,7 +90,7 @@ local function FindGrade(sharedJob, jobGrade)
 end
 
 local function TrimName(firstName, lastName)
-    return ((firstName or '') .. ' ' .. (lastName or '')):match('^%s*(.-)%s*$')
+    return (((firstName or '') .. ' ' .. (lastName or '')):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
 local function GetQbPlayer(playerId)
@@ -264,7 +264,7 @@ end
 local function SearchNeedle(query)
     if type(query) ~= 'string' then return nil, nil end
 
-    local needle = query:match('^%s*(.-)%s*$')
+    local needle = query:gsub('^%s+', ''):gsub('%s+$', '')
     if #needle < 2 or #needle > 64 then return nil, nil end
 
     local safe = needle:gsub('[%%_]', '')
@@ -608,14 +608,5 @@ end
 FN_FRAMEWORK.RemoveLicense = function(identifier, license)
     return SetLicense(identifier, license, false)
 end
-
-lib.callback.register('fn_bridge/server/checkPermissions', FN_FRAMEWORK.CheckPermissions)
-
-lib.callback.register('fn_bridge/server/getAccounts', function(source)
-    local player = FN_FRAMEWORK.GetPlayerFromId(source)
-    if not player then return end
-
-    return player.getAccounts()
-end)
 
 Config.DebugPrint('framework adapter loaded: qb (server)')

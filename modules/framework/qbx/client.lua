@@ -84,7 +84,7 @@ FN_FRAMEWORK.GetName = function()
     local charInfo = GetPlayerData().charinfo
     if not charInfo then return nil end
 
-    return ((charInfo.firstname or '') .. ' ' .. (charInfo.lastname or '')):match('^%s*(.-)%s*$')
+    return (((charInfo.firstname or '') .. ' ' .. (charInfo.lastname or '')):gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
 FN_FRAMEWORK.GetJob = function()

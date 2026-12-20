@@ -223,10 +223,8 @@ CreateThread(function()
     end
 end)
 
-lib.callback.register('fn_bridge/server/checkPermissions', FN_FRAMEWORK.CheckPermissions)
-
-lib.callback.register('fn_bridge/server/getAccounts', function()
+FN_FRAMEWORK.GetAccounts = function()
     return { cash = 0, bank = 0, black_money = 0 }
-end)
+end
 
 Config.DebugPrint('framework adapter loaded: standalone (server)')

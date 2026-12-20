@@ -365,7 +365,7 @@ if Esx or QbFamily then
             local info = row.charinfo and FN_DB.Json(row.charinfo) or {}
             local first, last = row.firstname or info.firstname or '', row.lastname or info.lastname or ''
             local grade = tonumber(row.grade) or 0
-            result[#result + 1] = { identifier = row.identifier, firstName = first, lastName = last, name = (first .. ' ' .. last):match('^%s*(.-)%s*$'), gang = gangName, grade = grade, gradeLabel = (gang.grades[grade] or {}).label or tostring(grade) }
+            result[#result + 1] = { identifier = row.identifier, firstName = first, lastName = last, name = (first .. ' ' .. last):gsub('^%s+', ''):gsub('%s+$', ''), gang = gangName, grade = grade, gradeLabel = (gang.grades[grade] or {}).label or tostring(grade) }
         end
 
         return result
@@ -607,3 +607,15 @@ if F.SetName then
         return done
     end
 end
+
+lib.callback.register('fn_bridge/server/checkPermissions', function(source, groups)
+    return F.CheckPermissions(source, groups)
+end)
+
+lib.callback.register('fn_bridge/server/getAccounts', function(source)
+    if F.GetAccounts then return F.GetAccounts(source) end
+    local player = F.GetPlayerFromId(source)
+    if not player then return end
+
+    return player.getAccounts()
+end)
