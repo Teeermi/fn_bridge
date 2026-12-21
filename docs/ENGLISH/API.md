@@ -181,7 +181,7 @@ Owned vehicles in the garage table of the running framework: `owned_vehicles` (E
 | `GetProps` | `owner`, `plate` | props table, `{}` when not found |
 | `Add` | `owner`, `model`, `plate`, `props`, `{ garage, license, vin }` | boolean, error |
 | `Remove` | `owner`, `plate`, `{ force, model }` | boolean, error, vehicle (with `row`). `model` picks the car on vRP |
-| `SetOwner` | `owner`, `plate`, `newOwner`, `{ onlyStored }` | boolean, error (resets `co_owner`, `co_owner2` and `co_owner3` when the table has them) |
+| `SetOwner` | `owner`, `plate`, `newOwner`, `{ onlyStored }` | boolean, error (resets `co_owner`, `co_owner2` and `co_owner3` when the table has them). `newOwner` can be a holder that is not a character: text with a colon, up to 50 characters, such as `fn_repo:bank`. Use the same text as `owner` later. Not on vRP |
 | `TransferAll` | `fromOwner`, `toOwner` | number of vehicles moved |
 | `SetPlate` | `owner`, `plate`, `newPlate`, `{ onlyStored }` | boolean, error (also renames qb trunk and glovebox stashes) |
 | `SetProps` | `owner`, `plate`, `props`, `{ onlyStored }` | boolean, error (merges keys into the saved props) |
@@ -316,6 +316,7 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `RegisterKey` | `name`, `description`, `defaultKey`, `onPress`, `onRelease` | the command, `'+<resource>_<name>'` |
 | `KeyLabel` | `name` | the key the player bound to it, such as `'X'`, or `nil` |
 | `IsCuffed` | none | same as `INTERACT.IsCuffed` on the client |
+| `SetSprint` | `id`, `multiplier` | `true`, or `false` for bad arguments. Sets your script's run speed bonus, `1.0` or `nil` clears it. Bonuses from all scripts are multiplied, up to `1.49`. Call it instead of `SetRunSprintMultiplierForPlayer`, which erases the others |
 | `GetNetIdFromEntity` | `entity`, `timeout` | net id, or `false` |
 | `GetEntityFromNetId` | `netId`, `timeout` | entity, or `false` |
 
@@ -1046,7 +1047,7 @@ Release from the impound with `SetState(owner, plate, 'garage')`. The garage tab
 | Function | Args | Returns |
 | --- | --- | --- |
 | `AddMoney`, `RemoveMoney` | `societyName`, `amount`, `reason` | as before, `reason` is new and optional |
-| `Transfer` | `from`, `to`, `amount`, `reason` | boolean, both sides or neither |
+| `Transfer` | `from`, `to`, `amount`, `reason`, `marker` | boolean, both sides or neither. `marker` = `{ table, key, id, column, from, to }` changes one row of your own table (`column` from `from` to `to`, where `key` = `id`) in the same write, so a crash can never leave the money moved and the row unchanged. Only the built-in `fn_society` table can do that. With any other society resource a call with `marker` returns `nil` and moves nothing |
 | `Watch` | `societyName`, `on` | `true`; while on, changes made by other resources fire `onSocietyChange` with reason `'external'` (checked every 10 s) |
 | `GangAccount` | `gangName` | account name, `dirty` (boolean) |
 | `GetGangMoney` | `gangName` | number |

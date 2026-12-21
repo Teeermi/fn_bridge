@@ -89,14 +89,26 @@ S.RemoveMoney = function(name, amount, reason)
     return true
 end
 
-S.Transfer = function(from, to, amount, reason)
+local function Marker(m)
+    if type(m) ~= 'table' then return false end
+    for _, key in ipairs({ 'table', 'key', 'column' }) do
+        if type(m[key]) ~= 'string' or not m[key]:find('^[%w_]+$') then return false end
+    end
+
+    return type(m.id) == 'string' and type(m.from) == 'string' and type(m.to) == 'string'
+end
+
+S.Transfer = function(from, to, amount, reason, marker)
     amount = Amount(amount)
-    if not Name(from) or not Name(to) or from == to or not amount then return false end
+    if not Name(from) or not Name(to) or from == to or not amount or (marker ~= nil and not Marker(marker)) then return false end
 
     local fromOps, fromAccount = JobOps(from)
     local toOps, toAccount = JobOps(to)
-    if not fromOps.RemoveMoney(fromAccount, amount) then return false end
-    if not toOps.AddMoney(toAccount, amount) then
+    local moved
+    if S.Move then moved = S.Move(fromAccount, toAccount, amount, marker) end
+    if moved == false or (moved == nil and marker) then return moved end
+    if not moved and not fromOps.RemoveMoney(fromAccount, amount) then return false end
+    if not moved and not toOps.AddMoney(toAccount, amount) then
         fromOps.AddMoney(fromAccount, amount)
         return false
     end

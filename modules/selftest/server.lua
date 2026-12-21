@@ -717,6 +717,21 @@ local function TierA()
 
             return VEHICLES.Get(Probe.plate2).owner == two and not kept, ('%s co_owner=%s'):format(VEHICLES.Get(Probe.plate2).owner, tostring(kept))
         end)
+        Check('VEHICLES.SetOwner to a holder that is not a character', function()
+            local bank = 'fn_repo:bank'
+            local taken, why = VEHICLES.SetOwner(two, Probe.plate2, bank)
+            if not taken then return false, 'to the bank: ' .. tostring(why) end
+
+            local held = VEHICLES.Get(Probe.plate2)
+            local owned, listed = #VEHICLES.List(two), false
+            for _, vehicle in ipairs(VEHICLES.List(bank)) do listed = listed or vehicle.plate == Probe.plate2 end
+            local parked = framework == 'standalone' or VEHICLES.SetState(bank, Probe.plate2, 'garage')
+            local back = VEHICLES.SetOwner(bank, Probe.plate2, two)
+            local after = VEHICLES.Get(Probe.plate2)
+
+            return held and held.owner == bank and owned == 0 and listed and parked and back and after.owner == two,
+                ('held=%s owned=%d listed=%s parked=%s back=%s'):format(held and tostring(held.owner), owned, tostring(listed), tostring(parked), tostring(back))
+        end)
         Check('VEHICLES.Remove', function()
             local removed, why = VEHICLES.Remove(two, Probe.plate2)
 

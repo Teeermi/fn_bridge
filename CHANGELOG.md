@@ -1,5 +1,29 @@
 # fn_bridge changelog
 
+## 1.7.34 (2026-12-21)
+
+Added
+- VEHICLES.SetOwner takes a holder that is not a character: any text with a colon, up to 50 characters, such as fn_repo:bank. Get, List, SetState, Remove and a later SetOwner back to a player accept the same text as the owner.
+
+Fixed
+- Qbox: giving a car to a bank or a business failed, because the owner column accepts only characters that exist. A car the bank seized stayed with the debtor. The car now has no character in player_vehicles and the holder is kept in the license column.
+- QBCore: a seized car kept the debtor's license, so scripts that search by license still showed it to them.
+- ox_core: a car could not be given to a holder at all. The holder is now kept in the car's data column.
+- ESX on MySQL 8: storing a car, taking it out and impounding it failed, because the column name stored is a reserved word there.
+
+## 1.7.33 (2026-12-21)
+
+Added
+- SOCIETY.Transfer takes a marker: one row of your own table that changes in the same database write as the money. Works with the built-in fn_society accounts. With another society resource the call returns nil and moves nothing.
+
+Changed
+- SOCIETY.Transfer between two built-in fn_society accounts is one database write, so a crash in the middle cannot lose the money.
+
+## 1.7.32 (2026-12-21)
+
+Added
+- HELPER.SetSprint(id, multiplier) on the client. Every script sets its own run speed bonus and fn_bridge multiplies them, up to the game's limit of 1.49. Before, the last script to set the speed erased the others. A bonus goes away when its script stops.
+
 ## 1.7.31 (2026-12-20)
 
 Fixed

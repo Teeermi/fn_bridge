@@ -245,6 +245,33 @@ FN_HELPER.Postal = function(coords)
     return best and best.code ~= nil and tostring(best.code) or nil
 end
 
+local sprints = {}
+
+local function ApplySprint()
+    local total = 1.0
+    for _, entry in pairs(sprints) do total = total * entry.mult end
+    SetRunSprintMultiplierForPlayer(PlayerId(), math.min(1.49, total) + 0.0)
+end
+
+FN_HELPER.SetSprint = function(id, mult)
+    if type(id) ~= 'string' or id == '' or #id > 32 then return false end
+    if mult ~= nil and (type(mult) ~= 'number' or mult ~= mult or mult <= 0 or mult > 10) then return false end
+    local resource = GetInvokingResource() or GetCurrentResourceName()
+    local key = resource .. ':' .. id
+    sprints[key] = mult and mult ~= 1 and { resource = resource, mult = mult } or nil
+    ApplySprint()
+
+    return true
+end
+
+AddEventHandler('onClientResourceStop', function(resourceName)
+    local changed = false
+    for key, entry in pairs(sprints) do
+        if entry.resource == resourceName then sprints[key], changed = nil, true end
+    end
+    if changed then ApplySprint() end
+end)
+
 AddEventHandler('onResourceStop', function(resourceName)
     if allHandlers['RegisterNetEvent'][resourceName] then
         for _, handler in pairs(allHandlers['RegisterNetEvent'][resourceName]) do RemoveEventHandler(handler) end

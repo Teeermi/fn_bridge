@@ -43,6 +43,35 @@ local function Remove(name, amount)
     return ok and tonumber(affected) == 1
 end
 
+-- One UPDATE for both accounts, and for the caller's marker when it passes one, so a crash leaves all of it or none.
+local function Move(from, to, amount, marker)
+    if not Account(from) or not Account(to) or not Amount(amount) then return false end
+
+    local join, set, where, args = '', '', '', { to }
+    if marker then
+        join = (' JOIN `%s` m ON m.`%s` = ?'):format(marker.table, marker.key)
+        set = (', m.`%s` = ?'):format(marker.column)
+        where = (' AND m.`%s` = ?'):format(marker.column)
+        args[2] = marker.id
+    end
+    args[#args + 1] = amount
+    args[#args + 1] = amount
+    if marker then args[#args + 1] = marker.to end
+    args[#args + 1] = from
+    args[#args + 1] = amount
+    if marker then args[#args + 1] = marker.from end
+
+    local ok, affected = pcall(function()
+        MySQL.update.await('INSERT IGNORE INTO `fn_society` (`name`, `money`) VALUES (?, 0)', { to })
+
+        return MySQL.update.await('UPDATE `fn_society` a JOIN `fn_society` b ON b.`name` = ?' .. join
+            .. ' SET a.`money` = a.`money` - ?, b.`money` = b.`money` + ?' .. set
+            .. ' WHERE a.`name` = ? AND a.`name` <> b.`name` AND a.`money` >= ?' .. where, args)
+    end)
+
+    return ok and (tonumber(affected) or 0) > 0
+end
+
 -- GetBridge no longer waits for the table check, so a call that comes during it waits here instead.
 local function Settle()
     while FN_BRIDGE.societyPending do Wait(50) end
@@ -63,6 +92,9 @@ FN_SOCIETY = {
     GetMoney = Pick(Get, Fallback.GetMoney),
     AddMoney = Pick(Add, Fallback.AddMoney),
     RemoveMoney = Pick(Remove, Fallback.RemoveMoney),
+    Move = function(...)
+        if Settle() then return Move(...) end
+    end,
     Gang = {
         GetMoney = function(gang) return Settle() and Get(GangPrefix .. tostring(gang)) or 0 end,
         AddMoney = function(gang, amount) return Settle() and Add(GangPrefix .. tostring(gang), amount) end,

@@ -154,11 +154,27 @@ local function OwnerList(owner)
     return out
 end
 
+local HOLDER_MAX = 50
+
+local function Holder(schema, value)
+    if not schema.license and not schema.numericOwner then return nil end
+
+    return type(value) == 'string' and value:find(':', 1, true) and not value:find('^license2?:') and value or nil
+end
+
+local function HolderClause(schema)
+    if schema.license then return ('(%s = ? OR (%s IS NULL AND %s = ?))'):format(schema.owner, schema.owner, schema.license), 2 end
+
+    return ("(%s IS NULL AND JSON_VALID(%s) AND JSON_UNQUOTE(JSON_EXTRACT(%s, '$.fn_holder')) = ?)"):format(schema.owner, schema.data, schema.data), 1
+end
+
 local function OwnerClause(schema, owner, params)
-    local owners, licenses = {}, {}
+    local owners, licenses, holders = {}, {}, {}
 
     for _, value in ipairs(OwnerList(owner)) do
-        if schema.license and value:find('^license2?:') then
+        if Holder(schema, value) then
+            holders[#holders + 1] = value
+        elseif schema.license and value:find('^license2?:') then
             licenses[#licenses + 1] = value
         elseif schema.numericOwner then
             if tonumber(value) then owners[#owners + 1] = tonumber(value) end
@@ -175,6 +191,11 @@ local function OwnerClause(schema, owner, params)
     if #licenses > 0 then
         parts[#parts + 1] = ('%s IN (%s)'):format(schema.license, FN_DB.Placeholders(#licenses))
         for _, value in ipairs(licenses) do params[#params + 1] = value end
+    end
+    for _, value in ipairs(holders) do
+        local clause, uses = HolderClause(schema)
+        parts[#parts + 1] = clause
+        for _ = 1, uses do params[#params + 1] = value end
     end
 
     if #parts == 0 then return nil end
@@ -209,6 +230,14 @@ local function ReadState(schema, columns, row)
     return IsStoredValue(parked, row[parked]) and 'garage' or 'out'
 end
 
+local function OwnerOf(schema, row)
+    local owner = row[schema.owner]
+    if owner ~= nil then return tostring(owner) end
+    if schema.license then return Holder(schema, row[schema.license]) end
+
+    return schema.data and Holder(schema, FN_DB.Json(row[schema.data]).fn_holder) or nil
+end
+
 local function BuildVehicle(schema, columns, row)
     local props = ReadProps(schema, row)
     local modelName = schema.modelName and type(row[schema.modelName]) == 'string' and row[schema.modelName]:lower() or nil
@@ -216,7 +245,7 @@ local function BuildVehicle(schema, columns, row)
     local state, garage = ReadState(schema, columns, row)
 
     return {
-        owner = row[schema.owner] ~= nil and tostring(row[schema.owner]) or nil,
+        owner = OwnerOf(schema, row),
         plate = Trim(row.plate),
         model = model,
         modelName = modelName,
@@ -267,11 +296,11 @@ end
 local function OnlyStored(sql, params, schema, columns)
     local parked = Parked(schema, columns)
     if not parked then return sql end
-    if schema.data then return sql .. (' AND %s IS NOT NULL'):format(parked) end
+    if schema.data then return sql .. (' AND `%s` IS NOT NULL'):format(parked) end
 
     params[#params + 1] = StoredValue(parked)
 
-    return sql .. (' AND %s = ?'):format(parked)
+    return sql .. (' AND `%s` = ?'):format(parked)
 end
 
 FN_VEHICLES.Available = function()
@@ -549,7 +578,7 @@ FN_VEHICLES.Add = function(owner, model, plate, props, options)
         end
     end
 
-    local ok, err = pcall(MySQL.insert.await, ('INSERT INTO %s (%s) VALUES (%s)'):format(schema.table, table.concat(names, ', '), FN_DB.Placeholders(#names)), params)
+    local ok, err = pcall(MySQL.insert.await, ('INSERT INTO %s (`%s`) VALUES (%s)'):format(schema.table, table.concat(names, '`, `'), FN_DB.Placeholders(#names)), params)
     if not ok then
         print(('^1[fn_bridge] adding vehicle %s (%s) failed:^7 %s'):format(plate, model, tostring(err)))
         return false, tostring(err):find('Duplicate', 1, true) and 'plate_taken' or 'failed'
@@ -621,12 +650,26 @@ FN_VEHICLES.SetOwner = function(owner, plate, newOwner, options)
     local schema = Schema()
     if not schema then return false, 'unsupported' end
 
-    local newLicense = schema.license and LicenseOf(newOwner)
+    local holder = Holder(schema, newOwner)
+    if holder and #holder > HOLDER_MAX then return false, 'invalid' end
+
+    local info = holder and FN_DB.Schema(schema.table)[schema.owner]
+    local text = info and not info.nullable
+    local newLicense = schema.license and (text and holder or not holder and LicenseOf(newOwner))
+    if text then holder = nil end
+
     local setParams = { schema.numericOwner and tonumber(newOwner) or newOwner }
     if newLicense then setParams[2] = newLicense end
 
     return Update(owner, plate, function(_, columns)
         local sets = newLicense and ('%s = ?, %s = ?'):format(schema.owner, schema.license) or ('%s = ?'):format(schema.owner)
+        if holder and schema.license then
+            sets = ('%s = NULL, %s = ?'):format(schema.owner, schema.license)
+        elseif holder then
+            sets = ("%s = NULL, %s = JSON_SET(IF(JSON_VALID(%s), %s, '{}'), '$.fn_holder', ?)"):format(schema.owner, schema.data, schema.data, schema.data)
+        elseif schema.numericOwner then
+            sets = ("%s, %s = IF(JSON_VALID(%s), JSON_REMOVE(%s, '$.fn_holder'), %s)"):format(sets, schema.data, schema.data, schema.data, schema.data)
+        end
         for _, column in ipairs(CoOwners) do
             if columns[column] then sets = sets .. (', %s = DEFAULT'):format(column) end
         end
@@ -718,17 +761,17 @@ FN_VEHICLES.SetState = function(owner, plate, state, options)
 
     if schema.data then
         if state == 'garage' then
-            sets[#sets + 1] = ('%s = ?'):format(schema.parked)
+            sets[#sets + 1] = ('`%s` = ?'):format(schema.parked)
             setParams[#setParams + 1] = garage or 'impound'
         else
-            sets[#sets + 1] = ('%s = NULL'):format(schema.parked)
+            sets[#sets + 1] = ('`%s` = NULL'):format(schema.parked)
         end
     else
         local seen = {}
         for _, column in ipairs({ schema.parked, parked }) do
             if column and column ~= 'in_garage' and columns[column] and not seen[column] then
                 seen[column] = true
-                sets[#sets + 1] = ('%s = ?'):format(column)
+                sets[#sets + 1] = ('`%s` = ?'):format(column)
                 setParams[#setParams + 1] = state == 'garage' and StoredValue(column) or column == parked and GarageConfig().parkedOut or 0
             end
         end
@@ -769,7 +812,7 @@ FN_VEHICLES.Impound = function(plate, options)
     local depot = type(options.depot) == 'string' and options.depot:sub(1, 50) or nil
     local sets, params = {}, {}
     local function Set(column, value)
-        sets[#sets + 1] = ('%s = ?'):format(column)
+        sets[#sets + 1] = ('`%s` = ?'):format(column)
         params[#params + 1] = value
     end
 
