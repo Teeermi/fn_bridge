@@ -178,6 +178,8 @@ Owned vehicles in the garage table of the running framework: `owned_vehicles` (E
 | `List` | `owner` | array of vehicles |
 | `IsPlateTaken` | `plate` | boolean |
 | `IsStored` | `owner`, `plate` | boolean |
+| `Lend` | `entity` | boolean. Marks a car on the map as borrowed: a rental, a test drive, a work car. `false` when the entity is not a vehicle |
+| `IsLent` | `entity` | boolean. Ask before you turn a car on the map into an owned one. The mark belongs to the entity, so a changed plate does not remove it, and it goes away with the car |
 | `GetProps` | `owner`, `plate` | props table, `{}` when not found |
 | `Add` | `owner`, `model`, `plate`, `props`, `{ garage, license, vin }` | boolean, error |
 | `Remove` | `owner`, `plate`, `{ force, model }` | boolean, error, vehicle (with `row`). `model` picks the car on vRP |
@@ -903,6 +905,8 @@ Without a provider, `GetState` reads QBCore and Qbox metadata (`inlaststand`, `i
 `SetFlag` writes the flag other scripts and character screens read: QBCore and Qbox metadata `isdead` (and clears `inlaststand`), ESX `users.is_dead` when the column exists, the `isDead` state bag (ox_core saves it to `characters.isDead`) and the `dead` state bag, which ox_inventory reads to keep its inventory closed.
 
 A player marked with `SetArena` is in a minigame. Their deaths fire the server event `fn_bridge/server/arenaDied` (`playerId`, `{ state, killer, weapon, coords, cause, arena }`) and nothing else: no `fn_bridge/server/playerDied` and no client `fn_bridge:deathChanged`. The client reads the flag from the `fn_arena` state bag; a client that writes that bag itself gets it set back by the server.
+
+The mark belongs to the script that set it and goes away when that script or fn_bridge stops, or when the player leaves. Each change fires the server event `fn_bridge/server/arenaChanged` (`playerId`, arena id or `false`). fn_inventory blocks items for a marked player. On ox_inventory fn_bridge turns the game's weapon wheel on for the match, so ox_inventory does not take away weapons given by your script.
 
 A death script that owns the whole flow registers itself with `Provide({ GetState = fn, Revive = fn })` on the server (`GetState(playerId)`) and `Provide({ GetState = fn })` on the client. Every `GetState`, `IsDown` and `Revive` call then goes to it. The registration ends when that resource stops.
 

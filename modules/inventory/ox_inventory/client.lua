@@ -25,4 +25,8 @@ FN_INVENTORY.GetPlayerItems = function()
     return FN_BRIDGE.NormalizeItems(exports['ox_inventory']:GetPlayerItems())
 end
 
+AddStateBagChangeHandler('fn_arena', ('player:%s'):format(GetPlayerServerId(PlayerId())), function(_, _, value)
+    exports['ox_inventory']:weaponWheel(value ~= nil and value ~= false)
+end)
+
 Config.DebugPrint('inventory adapter loaded: ox_inventory (client)')

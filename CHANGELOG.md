@@ -1,5 +1,15 @@
 # fn_bridge changelog
 
+## 1.7.35 (2026-12-21)
+
+Added
+- VEHICLES.Lend(entity) and VEHICLES.IsLent(entity) on the server. A rental or a starter car is marked as borrowed, so another script can refuse to turn it into an owned car. The mark belongs to the entity: a fake plate does not remove it, and it goes away with the car.
+- The server event fn_bridge/server/arenaChanged fires when a player enters or leaves an arena.
+- ox_inventory: the game's weapon wheel is on while a player is in an arena, so ox_inventory does not take away the weapons of the match.
+
+Fixed
+- A player stayed marked as in an arena when the arena script stopped in the middle of a match. The mark now goes away with the script that set it.
+
 ## 1.7.34 (2026-12-21)
 
 Added

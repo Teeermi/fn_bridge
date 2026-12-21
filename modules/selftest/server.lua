@@ -341,6 +341,7 @@ local function Tier19(framework, one)
     end)
 
     Check('RegisterUsable, OnStash, OnShopBuy, OnGive', function()
+        Wait(0)
         local I = B.INVENTORY
         local usable = I.RegisterUsable('fnbprobe_item', function() return false end, function() end)
         local hooked = not B.IsInventory('ox_inventory') or (I.OnStash('fnbprobe_', function() end) and I.OnShopBuy(function() end))
@@ -641,6 +642,22 @@ local function TierA()
         return available, reason
     end)
 
+    Check('VEHICLES.Lend follows the entity', function()
+        local V = FN_BRIDGE.VEHICLES
+        if V.Lend(nil) or V.Lend('1') or V.Lend(0 / 0) or V.Lend(-1) or V.IsLent(nil) then return false, 'bad value accepted' end
+
+        local car = CreateVehicleServerSetter(joaat('blista'), 'automobile', 0.0, 0.0, 1000.0, 0.0)
+        local till = GetGameTimer() + 3000
+        while not DoesEntityExist(car) and GetGameTimer() < till do Wait(50) end
+        if not DoesEntityExist(car) then return false, 'no test car' end
+
+        local before, lent, after = V.IsLent(car), V.Lend(car), V.IsLent(car)
+        DeleteEntity(car)
+        Wait(500)
+
+        return not before and lent and after and not V.IsLent(car), ('before=%s lent=%s after=%s'):format(before, lent, after)
+    end)
+
     if VEHICLES.Available() and framework == 'vrp' then
         MySQL.query.await('DELETE FROM vrp_user_vehicles WHERE user_id = ?', { tonumber(one) })
 
@@ -776,6 +793,7 @@ local function TierA()
         local reviver = D.Reviver()
 
         return D.GetState(65000) == 'alive' and not D.IsDown(65000) and D.Revive(65000) == false and D.SetFlag(65000, true) == false
+            and D.SetArena(65000, 'selftest') == false and D.InArena(65000) == false
             and (reviver == false or type(reviver) == 'string'), tostring(reviver)
     end)
 

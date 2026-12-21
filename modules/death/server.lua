@@ -176,14 +176,19 @@ AddEventHandler('onResourceStop', function(resource)
     if Provider and Provider.resource == resource then Provider = nil end
 end)
 
-local LastHit, Reported, Arena = {}, {}, {}
+local LastHit, Reported, Arena, ArenaOwner = {}, {}, {}, {}
+
+local function PutArena(playerId, id, owner)
+    local before = Arena[playerId]
+    Arena[playerId], ArenaOwner[playerId] = id, id and owner or nil
+    Player(playerId).state:set('fn_arena', id or false, true)
+    if before ~= id then TriggerEvent('fn_bridge/server/arenaChanged', playerId, id or false) end
+end
 
 FN_DEATH.SetArena = function(playerId, id)
     playerId = Online(playerId)
     if not playerId then return false end
-    id = (type(id) == 'number' or type(id) == 'string') and id or nil
-    Arena[playerId] = id
-    Player(playerId).state:set('fn_arena', id or false, true)
+    PutArena(playerId, (type(id) == 'number' or type(id) == 'string') and id or nil, GetInvokingResource() or GetCurrentResourceName())
 
     return true
 end
@@ -191,6 +196,14 @@ end
 FN_DEATH.InArena = function(playerId)
     return Arena[tonumber(playerId) or -1] or false
 end
+
+AddEventHandler('onResourceStop', function(resource)
+    local left = {}
+    for playerId, owner in pairs(ArenaOwner) do
+        if owner == resource or resource == GetCurrentResourceName() then left[#left + 1] = playerId end
+    end
+    for _, playerId in ipairs(left) do PutArena(playerId, nil) end
+end)
 
 AddStateBagChangeHandler('fn_arena', nil, function(bagName, _, value, _, replicated)
     if not replicated then return end
@@ -244,7 +257,7 @@ end)
 local Searching = {}
 
 AddEventHandler('playerDropped', function()
-    LastHit[source], Reported[source], Arena[source], Searching[source] = nil, nil, nil, nil
+    LastHit[source], Reported[source], Arena[source], ArenaOwner[source], Searching[source] = nil, nil, nil, nil, nil
 end)
 
 function FN_DEATH.Searched(playerId, byId)

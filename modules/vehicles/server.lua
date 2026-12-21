@@ -1,5 +1,24 @@
 FN_VEHICLES = {}
 
+local Lent = {}
+
+local function IsCar(entity)
+    return math.type(entity) == 'integer' and entity > 0 and DoesEntityExist(entity) and GetEntityType(entity) == 2
+end
+
+FN_VEHICLES.Lend = function(entity)
+    if not IsCar(entity) then return false end
+    Lent[entity] = true
+
+    return true
+end
+
+FN_VEHICLES.IsLent = function(entity)
+    return entity ~= nil and Lent[entity] == true
+end
+
+AddEventHandler('entityRemoved', function(entity) Lent[entity] = nil end)
+
 local Schemas = {
     esx = {
         table = 'owned_vehicles',
