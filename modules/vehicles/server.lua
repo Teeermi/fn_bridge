@@ -123,6 +123,92 @@ local function Trim(plate)
     return type(plate) == 'string' and plate:gsub('^%s+', ''):gsub('%s+$', '') or ''
 end
 
+local Holds, HoldsLoaded = {}, false
+local HOLD_MAX, HOLD_MOVE = 10080, 3.0
+
+local function HoldKey(plate)
+    plate = Trim(plate):upper()
+
+    return plate ~= '' and #plate <= 16 and plate or nil
+end
+
+local function LoadHolds()
+    if HoldsLoaded or not FN_DB.HasTable('fn_vehicle_holds') then return HoldsLoaded end
+
+    local ok, rows = pcall(MySQL.query.await, 'SELECT plate, license, left_min FROM fn_vehicle_holds')
+    if ok and rows and not HoldsLoaded then
+        HoldsLoaded = true
+        for _, row in ipairs(rows) do Holds[row.plate] = { license = row.license, left = row.left_min } end
+    end
+
+    return HoldsLoaded
+end
+
+-- Nobody may sell this car until its owner has played `minutes` more. Survives restarts and new plates.
+FN_VEHICLES.Hold = function(plate, minutes, owner)
+    local key, id = HoldKey(plate), math.tointeger(tonumber(owner))
+    local license = id and GetPlayerIdentifierByType(id, 'license') or type(owner) == 'string' and owner:match('^license:%w+$')
+    if not key or not license or math.type(minutes) ~= 'integer' or minutes < 1 or minutes > HOLD_MAX then return false, 'invalid' end
+    if not LoadHolds() then
+        WarnOnce('vehicles:holds', 'The fn_vehicle_holds table is missing, so new cars can be sold at once. Import sql/install.sql from fn_bridge into your database.')
+        return false, 'table_missing'
+    end
+
+    local ok, err = pcall(MySQL.update.await, 'INSERT INTO fn_vehicle_holds (plate, license, left_min) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE license = VALUES(license), left_min = VALUES(left_min)', { key, license, minutes })
+    if not ok then
+        print(('^1[fn_bridge] holding vehicle %s failed:^7 %s'):format(key, tostring(err)))
+        return false, 'failed'
+    end
+    Holds[key] = { license = license, left = minutes }
+
+    return true
+end
+
+FN_VEHICLES.IsHeld = function(plate)
+    local key = HoldKey(plate)
+    local hold = key and LoadHolds() and Holds[key]
+
+    return hold and hold.left or false
+end
+
+local function MoveHold(plate, newPlate)
+    local from, to = HoldKey(plate), HoldKey(newPlate)
+    if not from or not to or from == to or not LoadHolds() or not Holds[from] then return end
+
+    Holds[to], Holds[from] = Holds[from], nil
+    pcall(MySQL.update.await, 'UPDATE fn_vehicle_holds SET plate = ? WHERE plate = ?', { to, from })
+end
+
+CreateThread(function()
+    local last = {}
+    LoadHolds()
+    while true do
+        Wait(60000)
+        local wanted, active, seen = {}, {}, {}
+        for _, hold in pairs(Holds) do wanted[hold.license] = true end
+        for _, id in ipairs(next(wanted) and GetPlayers() or {}) do
+            local license = GetPlayerIdentifierByType(id, 'license')
+            if license and wanted[license] and not seen[license] then
+                seen[license] = GetEntityCoords(GetPlayerPed(id))
+                if last[license] and #(seen[license] - last[license]) >= HOLD_MOVE then active[#active + 1] = license end
+            end
+        end
+        last = seen
+        if #active > 0 then
+            local played = {}
+            for _, license in ipairs(active) do played[license] = true end
+            for plate, hold in pairs(Holds) do
+                if played[hold.license] then
+                    hold.left = hold.left - 1
+                    if hold.left < 1 then Holds[plate] = nil end
+                end
+            end
+            pcall(MySQL.update.await, ('UPDATE fn_vehicle_holds SET left_min = left_min - 1 WHERE license IN (%s)'):format(FN_DB.Placeholders(#active)), active)
+            pcall(MySQL.update.await, 'DELETE FROM fn_vehicle_holds WHERE left_min < 1')
+        end
+    end
+end)
+
 local function Percent(value, max)
     value = tonumber(value)
     if not value then return nil end
@@ -730,6 +816,7 @@ FN_VEHICLES.SetPlate = function(owner, plate, newPlate, options)
 
     if not done then return false, why end
 
+    MoveHold(plate, newPlate)
     for _, keyed in ipairs(schema.plateKeyed or {}) do
         if FN_DB.HasColumn(keyed[1], keyed[2]) then
             pcall(MySQL.update.await, ('UPDATE %s SET %s = ? WHERE %s = ?'):format(keyed[1], keyed[2], keyed[2]), { keyed[3] .. newPlate, keyed[3] .. Trim(plate) })

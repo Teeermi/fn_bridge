@@ -1,5 +1,13 @@
 # fn_bridge changelog
 
+## 1.7.36 (2026-12-22)
+
+Before you update
+- Import sql/install.sql again. It adds the fn_vehicle_holds table and changes nothing you already have.
+
+Added
+- VEHICLES.Hold(plate, minutes, player) and VEHICLES.IsHeld(plate) on the server. A held car cannot be sold or scrapped until its owner has played that many minutes. Standing still does not count, a restart keeps the time left, and new plates do not lift it.
+
 ## 1.7.35 (2026-12-21)
 
 Added

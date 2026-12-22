@@ -4,7 +4,7 @@
  "fn_bridge_custom/client.lua": "811c9dc5",
  "fn_bridge_custom/fxmanifest.lua": "377d4c58",
  "fn_bridge_custom/server.lua": "811c9dc5",
- "fxmanifest.lua": "884ebfaf",
+ "fxmanifest.lua": "a9027b70",
  "import.lua": "346ef9ea",
  "modules/appearance/client.lua": "256a2170",
  "modules/appearance/server.lua": "7b41d17f",
@@ -92,7 +92,7 @@
  "modules/prefs/client.lua": "36217daf",
  "modules/progress/client.lua": "b9114c10",
  "modules/radial/client.lua": "d142e458",
- "modules/selftest/server.lua": "6a761560",
+ "modules/selftest/server.lua": "17dbdf43",
  "modules/setup/client.lua": "eb417d79",
  "modules/setup/server.lua": "eab40860",
  "modules/society/Renewed-Banking/server.lua": "e18e4a9f",
@@ -106,7 +106,7 @@
  "modules/target/ox_target/client.lua": "62157310",
  "modules/target/qb-target/client.lua": "57d4777d",
  "modules/update/server.lua": "b87d2fbf",
- "modules/vehicles/server.lua": "6451f82b",
+ "modules/vehicles/server.lua": "cd4751c2",
  "modules/voice/client.lua": "caef75a3",
  "modules/voice/server.lua": "46ca5568",
  "modules/weather/server.lua": "433f0cc7",
@@ -114,5 +114,5 @@
  "shared/init.lua": "f61bcde8",
  "shared/settings.lua": "fcd36d3e",
  "snippets.lua": "8a6e1a5f",
- "sql/install.sql": "be031b6e"
+ "sql/install.sql": "94a1db01"
 }

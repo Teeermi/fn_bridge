@@ -14,7 +14,7 @@ Older ESX versions won't work.
 
 Download the newest release from https://github.com/Teeermi/fn_bridge/releases/latest and put the `fn_bridge` folder in your resources. Don't rename it, our scripts look for it by name.
 
-Import `sql/install.sql` from the `fn_bridge` folder into your server's database (HeidiSQL, phpMyAdmin or `mysql < sql/install.sql`). It creates the `fn_logs` table for logs and the `fn_society` table for job and gang money on servers without a society resource. Running it twice is safe.
+Import `sql/install.sql` from the `fn_bridge` folder into your server's database (HeidiSQL, phpMyAdmin or `mysql < sql/install.sql`). It creates the `fn_logs` table for logs, the `fn_society` table for job and gang money on servers without a society resource, and the `fn_vehicle_holds` table for cars that cannot be sold yet. Running it twice is safe.
 
 fn_bridge has no config file. To update, replace the whole folder: nothing you set lives in it.
 
@@ -335,6 +335,7 @@ An inventory fn_bridge has no adapter for goes in the same way, with full names:
 | `xPlayer.<method> failed on this ESX build` | Your ESX is modified. Run `fnb_doctor` and send us its output |
 | `the ... adapter never finished loading` | Your framework didn't respond in 30 seconds. Check its own errors first |
 | `found no society resource and no fn_society table` | Import `sql/install.sql` into your database and restart fn_bridge. Until then job and gang accounts stay empty |
+| `The fn_vehicle_holds table is missing` | Import `sql/install.sql` into your database. Until then a new player can sell a starter car at once |
 | `LOG table fn_logs is missing` | Import `sql/install.sql` into your database. fn_bridge picks the table up on its own, no restart needed |
 | `gave up waiting for the bridge` | That script started before fn_bridge. Move `ensure fn_bridge` above it |
 | `setr fn_bridge:notify is "x" which nothing here implements` | Typo in `server.cfg`. The message lists valid values |

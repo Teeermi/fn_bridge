@@ -658,6 +658,17 @@ local function TierA()
         return not before and lent and after and not V.IsLent(car), ('before=%s lent=%s after=%s'):format(before, lent, after)
     end)
 
+    Check('VEHICLES.Hold is saved and IsHeld reads it', function()
+        if not FN_DB.HasTable('fn_vehicle_holds') then return false, 'fn_vehicle_holds is missing, import sql/install.sql from fn_bridge into your database' end
+        local V = FN_BRIDGE.VEHICLES
+        local bad = V.Hold('FNBHOLD', 0, 'license:fnb') or V.Hold('', 5, 'license:fnb') or V.Hold('FNBHOLD', 5, 'x') or V.Hold('FNBHOLD', 0 / 0, 'license:fnb')
+        local held = V.Hold('FNBHOLD', 5, 'license:fnb')
+        local left, saved = V.IsHeld('fnbhold '), MySQL.scalar.await('SELECT left_min FROM fn_vehicle_holds WHERE plate = ?', { 'FNBHOLD' })
+        MySQL.update.await('DELETE FROM fn_vehicle_holds WHERE license = ?', { 'license:fnb' })
+
+        return not bad and held and left == 5 and saved == 5 and V.IsHeld('FNBNONE') == false, ('bad=%s held=%s left=%s saved=%s'):format(tostring(bad), tostring(held), tostring(left), tostring(saved))
+    end)
+
     if VEHICLES.Available() and framework == 'vrp' then
         MySQL.query.await('DELETE FROM vrp_user_vehicles WHERE user_id = ?', { tonumber(one) })
 

@@ -44,3 +44,12 @@ CREATE TABLE IF NOT EXISTS `fn_companion_actions` (
     UNIQUE KEY `request_id` (`request_id`),
     KEY `char_action` (`char_id`, `action`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `fn_vehicle_holds` (
+    `plate` VARCHAR(16) NOT NULL,
+    `license` VARCHAR(64) NOT NULL,
+    `left_min` INT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`plate`),
+    KEY `license` (`license`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

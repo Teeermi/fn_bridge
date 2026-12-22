@@ -180,6 +180,8 @@ Owned vehicles in the garage table of the running framework: `owned_vehicles` (E
 | `IsStored` | `owner`, `plate` | boolean |
 | `Lend` | `entity` | boolean. Marks a car on the map as borrowed: a rental, a test drive, a work car. `false` when the entity is not a vehicle |
 | `IsLent` | `entity` | boolean. Ask before you turn a car on the map into an owned one. The mark belongs to the entity, so a changed plate does not remove it, and it goes away with the car |
+| `Hold` | `plate`, `minutes`, `playerId` or `license:...` | boolean, error. The car may not be sold until that account has played `minutes` more (1-10080). Minutes standing still do not count. Saved in `fn_vehicle_holds`, so a restart keeps the time left and `SetPlate` moves it to the new plate. On vRP it covers every car of the character, because they share a plate |
+| `IsHeld` | `plate` | whole minutes left, or `false`. Ask before you buy, sell or scrap a car, and show the player the minutes |
 | `GetProps` | `owner`, `plate` | props table, `{}` when not found |
 | `Add` | `owner`, `model`, `plate`, `props`, `{ garage, license, vin }` | boolean, error |
 | `Remove` | `owner`, `plate`, `{ force, model }` | boolean, error, vehicle (with `row`). `model` picks the car on vRP |
@@ -200,7 +202,7 @@ A vehicle:
 }
 ```
 
-`state` is `'garage'`, `'out'` or `'impound'`. `fuel`, `engine` and `body` are 0-100, or `nil` when unknown. `Remove` refuses a car that is out unless `force` is set. Errors: `'table_missing'`, `'schema'`, `'not_owned'`, `'not_stored'`, `'plate_taken'`, `'owned'` (vRP: that model is already owned), `'unsupported'`, `'failed'`.
+`state` is `'garage'`, `'out'` or `'impound'`. `fuel`, `engine` and `body` are 0-100, or `nil` when unknown. `Remove` refuses a car that is out unless `force` is set. Errors: `'table_missing'`, `'schema'`, `'not_owned'`, `'not_stored'`, `'plate_taken'`, `'owned'` (vRP: that model is already owned), `'unsupported'`, `'failed'`. `Hold` adds `'invalid'`.
 
 `Config.Bridge.garage` of the calling script sets which column means parked, the parked value, the garage column, and extra columns to fill when a vehicle is added.
 
