@@ -119,6 +119,14 @@ C.RankPerk = function(player, perk)
     if ok then return value end
 end
 
+C.JobPay = function(playerId, amount)
+    playerId, amount = Online(playerId), Amount(amount)
+    if not playerId or not amount then return 0 end
+    local pct = tonumber(C.RankPerk(playerId, 'jobPay'))
+    if not pct or pct ~= pct or pct <= 0 then return 0 end
+    return math.floor(amount * math.min(pct, 100) / 100)
+end
+
 C.Rank = function(player)
     local rank
     local top = Top()

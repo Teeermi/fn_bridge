@@ -1,5 +1,11 @@
 # fn_bridge changelog
 
+## 1.7.39 (2026-12-22)
+
+Added
+- GAME.SetVehicleSpeedLimit(vehicle, kmh) on the client caps the top speed of a car or motorcycle and nil lifts the cap. Boats, helicopters, planes and trains are left alone.
+- COINS.JobPay(playerId, amount) on the server says how much a player's rank adds to a pay, from the rank perk jobPay. fn_jobs 0.13.0 and fn_business 1.4.39 use it.
+
 ## 1.7.38 (2026-12-22)
 
 Added

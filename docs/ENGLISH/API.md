@@ -880,6 +880,7 @@ Game actions without game natives, so a script runs on FiveM, on AmericasM and l
 | `SetClock` | `hour, minute?, second?`, or `nil` to give the clock back | none |
 | `Raycast` | `from, to, flags?, ignore?, radius?, waitMs?, options?` (waitMs runs an async probe and yields up to waitMs for the result; call it from a thread; options are the probe's ignore options, 7 by default) | `hit, coords, normal, entity` |
 | `DrawLine` | `from, to, r?, g?, b?, a?` | none |
+| `SetVehicleSpeedLimit` | `vehicle, kmh or nil` to lift it | `true`, or `false` for boats, aircraft and trains, which keep their own speed. The game drops the limit when the vehicle changes hands, so set it when the driver sits down |
 
 Spawn and entity `opts`: `heading` (else the coords' `w`), `network`, `timeout` for the model, `frozen`, `invincible`, `calm` (ignores the world), `noFlee`, `ragdoll`, `keepTask`, `visible`, `alpha` (`false` resets it), `collision`, `keepPhysics`, `health`, `mission`, `ground`, `rotation`, `offset` (place by the model's corner, not its centre), `scenario` for peds, `scriptHost` for peds and vehicles (a vehicle follows `network` unless it is set). Peds, objects, vehicles, blips and cameras made here are removed when the resource that made them stops; pass `keep = true` to keep one. A model that does not exist or does not load returns `nil`, so check the handle.
 
@@ -1090,6 +1091,7 @@ Premium coins from the server's coin shop, for scripts that sell something for c
 | `Refund` | `playerId`, `item`, `ref`, `paid` | boolean. A SKU charge comes back by its `ref`, also when the player left (1.7.15+) |
 | `Provide` | `impl` | `true`; same as `FN_BRIDGE.Provide('coins', impl)` |
 | `RankPerk` | `playerId` or identifier, `perk` | the perk of the player's rank (`'charSlots'`, `'weightKg'`...), or `nil` without a rank shop (1.7.11+) |
+| `JobPay` | `playerId`, `amount` | extra money for this pay from the rank perk `'jobPay'` (a percent, 100 at most), rounded down. `0` without a rank or a rank shop. Pay it next to `amount`, once per job done (1.7.39+) |
 | `HasSubscription` | `playerId` or identifier, `sku` | `true` while the subscription is active, otherwise `false` (1.7.13+) |
 | `Rank` | `playerId` or identifier | `{ key, label }` of the player's rank, or `nil` without a rank or a rank shop (1.7.14+) |
 

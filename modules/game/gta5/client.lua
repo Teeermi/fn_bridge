@@ -642,6 +642,14 @@ GAME.DrawLine = function(from, to, r, g, b, a)
     if Can('DrawLine', 'DrawLine') then DrawLine(from.x, from.y, from.z, to.x, to.y, to.z, r or 255, g or 255, b or 255, a or 255) end
 end
 
+local FreeSpeed = { [14] = true, [15] = true, [16] = true, [21] = true }
+
+GAME.SetVehicleSpeedLimit = function(vehicle, kmh)
+    if not DoesEntityExist(vehicle) or FreeSpeed[GetVehicleClass(vehicle)] or not Can('SetVehicleSpeedLimit', 'SetVehicleMaxSpeed') then return false end
+    SetVehicleMaxSpeed(vehicle, (tonumber(kmh) or 0) / 3.6)
+    return true
+end
+
 AddEventHandler('onResourceStop', function(resource)
     for entity, owner in pairs(Owner.entity) do
         if owner == resource then

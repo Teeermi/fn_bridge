@@ -426,7 +426,7 @@ FN_BRIDGE.VehiclesContract = {
 FN_BRIDGE.ServerOnly = {
     JAIL = { 'Name', 'Send', 'Release', 'Get', 'GetOffline', 'CommunityService' },
     BILLING = { 'Name', 'Send', 'List', 'Pay', 'Provide' },
-    COINS = { 'Name', 'Get', 'Remove', 'Add', 'Provide', 'RankPerk', 'HasSubscription', 'Rank', 'Price', 'Charge', 'Refund' },
+    COINS = { 'Name', 'Get', 'Remove', 'Add', 'Provide', 'RankPerk', 'JobPay', 'HasSubscription', 'Rank', 'Price', 'Charge', 'Refund' },
     CRIME = { 'Name', 'Heat', 'Orgs', 'Provide', 'RealPlate', 'OrgOfPlate', 'RealDocument', 'IsFakeDoc', 'Seize', 'UnlockTablet' },
     LEVELING = { 'Name', 'Award', 'AwardShared', 'Get' },
     GROUP = { 'Name', 'Get', 'Same', 'Befriend' },
@@ -474,7 +474,7 @@ FN_BRIDGE.GameContract = {
         'CreateCamera', 'SetCamera', 'InterpolateCamera', 'RenderCameras', 'DestroyCamera', 'ShakeCamera', 'SetFocus', 'LoadCollision',
         'BlurIn', 'BlurOut', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',
         'SetWaypoint', 'GetWaypoint', 'AddBlip', 'SetBlip', 'RemoveBlip', 'GetBlips', 'GetBlipCoords', 'GetStreetName', 'GetZoneName',
-        'PlaySound', 'DisableControls', 'GetControlLabel', 'SetClock', 'Raycast', 'DrawLine',
+        'PlaySound', 'DisableControls', 'GetControlLabel', 'SetClock', 'Raycast', 'DrawLine', 'SetVehicleSpeedLimit',
     },
     server = { 'Map', 'GetVehicleHealth' },
 }
