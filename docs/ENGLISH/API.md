@@ -1135,9 +1135,36 @@ Character level and EXP, for scripts that reward players.
 | --- | --- | --- |
 | `Name` | none | `'fn_leveling'`, the providing resource, or `false` |
 | `Award` | `playerId`, `tier`, `reason` | EXP given (`0` when no leveling script runs or the daily limit is used up), or `false, error` |
+| `AwardShared` | `players`, `tier`, `reason` | `{ [playerId] = EXP given }` for work done together (1.7.37+), or `false, error` |
 | `Get` | `playerId` | `{ level, exp, levelExp, nextExp, dailyGained, dailyLimit, pending, boost, cap, vip, now }`, or `nil` |
 
 `tier` is a name from the leveling script's config (fn_leveling has `small`, `medium`, `large`, `mission` and `heist`), so a script never sends an amount. `reason` is a short tag like `taxi:job_done`, made of `a-z 0-9 _ . :`. When fn_leveling runs, the call goes there along with the name of the calling resource. Another leveling script plugs in with `FN_BRIDGE.Provide('leveling', { Award = fn(playerId, tier, reason, resource), Get = fn(playerId) })`, or with a single function, which then only answers `Award`. Errors: `'no_character'`, `'bad_args'`.
+
+Pass `AwardShared` the players who took part in the job, up to 32, and it pays each of them. Your script decides who took part: check it on the server, for example by distance and by what each player did. fn_leveling 1.3.0 adds a bonus for every other person, a bigger one when somebody is new, and does not count two accounts from the same computer. A player who got nothing is missing from the table. An older fn_leveling, or a hook without `AwardShared`, pays everyone the plain `Award`. A hook can answer it with `AwardShared = fn(players, tier, reason, resource)`.
+
+### GROUP (server)
+
+The group a player is in right now (1.7.37+), such as friends doing a job together. fn_social 1.1.0 runs the groups. Without a group script every player is alone, so you can write one code path for both.
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Name` | none | `'fn_social'`, the providing resource, or `false` |
+| `Get` | `playerId` | `{ id, leader, players, size }`, always a table |
+| `Same` | `playerId`, `otherId` | `true` when both are in one group. A player online is always in one group with themself |
+| `Befriend` | `who`, `other` | `true` when the two are now on each other's friends list, or `false, error` |
+
+`players` holds the server ids of the members who are online, with `playerId` among them. `size` also counts a member who lost connection and still has a place in the group. A player without a group gets `id = false`, themself as `leader` and `size = 1`. A player who is not on the server gets `leader = false`, no `players` and `size = 0`.
+
+`who` and `other` are each a player id or an account (`license:...`), so `Befriend` also works for somebody who is offline. It uses the character each account played last. It skips the invitation, so call it only after both players agreed to something, such as a referral code. Errors from fn_social: `'busy'`, `'unknown'` (no character of that account is known), `'self'`, `'full'`. `'none'` means no group script runs and `'failed'` means its answer was an error.
+
+Another group script plugs in with `FN_BRIDGE.Provide('group', { Get = fn(playerId), Befriend = fn(account, otherAccount) })`. `Get` returns the table above, or `nil` for a player without a group.
+
+```lua
+local group = FN_BRIDGE.GROUP.Get(source)
+for _, playerId in ipairs(group.players) do
+    print(playerId, playerId == group.leader)
+end
+```
 
 ### STAFF (server)
 
@@ -1308,6 +1335,7 @@ All namespaces exist on both sides. One with nothing behind it (like `TARGET` on
 | `fn_bridge/server/onMoneyChange` | server | `playerId`, `account`, `delta`, `reason`, `operation`, `balance` (ESX, QBCore, QBox) |
 | `fn_bridge:characterLogout` | server | `playerId`, when the player left their character without leaving the server |
 | `fn_bridge:cuffChanged` | server | `playerId`, `cuffed` |
+| `fn_bridge/server/groupChanged` | server | `id`, `players`, `reason`, `who`, after a group changed (fn_social, 1.7.37+). `players` are the members left online. `reason` is `joined`, `left`, `kicked`, `leader`, `dropped`, `back` or `expired`, and `who` is the server id it is about, when there is one |
 | `fn_bridge:rankChanged` | server | `playerId`, when the player's rank started, changed or ran out (1.7.11+). Read `COINS.RankPerk` again |
 | `fn_bridge:logged` | server | `channel`, `event`, `playerId`, `data`, `resource`, after every accepted `LOG.Send` (1.7.10+) |
 

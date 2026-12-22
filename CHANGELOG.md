@@ -1,5 +1,12 @@
 # fn_bridge changelog
 
+## 1.7.37 (2026-12-22)
+
+Added
+- GROUP on the server: GROUP.Get(player), GROUP.Same(player, other) and GROUP.Befriend(player or account, other). Any script can ask who a player is playing with. Groups come from fn_social 1.1.0 or from your own script through the group hook. Without either, a player is alone in the group.
+- LEVELING.AwardShared(players, tier, reason) on the server pays everyone who did a job together. fn_leveling 1.3.0 adds its bonus for playing together. An older version pays the usual EXP.
+- The server event fn_bridge/server/groupChanged fires when somebody joins or leaves a group.
+
 ## 1.7.36 (2026-12-22)
 
 Before you update

@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.36'
+version '1.7.37'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -94,6 +94,7 @@ server_scripts {
     'modules/crime/server.lua',
     'modules/gov/server.lua',
     'modules/leveling/server.lua',
+    'modules/group/server.lua',
     'modules/staff/server.lua',
     'modules/doors/server.lua',
     'modules/appearance/server.lua',

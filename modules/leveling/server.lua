@@ -35,6 +35,33 @@ L.Award = function(playerId, tier, reason)
     return ok and granted or 0, ok and code or nil
 end
 
+L.AwardShared = function(players, tier, reason)
+    if type(players) ~= 'table' then return false, 'bad_args' end
+    local resource = GetInvokingResource() or FN_BRIDGE.resourceName
+    local started = GetResourceState(Script) == 'started'
+    local hook = not started and Hook(resource, 'AwardShared')
+    if started or hook then
+        local ok, given, code = pcall(function()
+            if hook then return hook(players, tier, reason, resource) end
+            return exports[Script]:AwardShared(players, tier, reason, resource)
+        end)
+        if ok then return given, code end
+        if hook or not tostring(given):find('No such export', 1, true) then return false, 'failed' end
+    end
+
+    local given, seen = {}, {}
+    for i = 1, math.min(#players, 32) do
+        local playerId = players[i]
+        if math.type(playerId) == 'integer' and not seen[playerId] then
+            seen[playerId] = true
+            local amount = L.Award(playerId, tier, reason)
+            given[playerId] = type(amount) == 'number' and amount > 0 and amount or nil
+        end
+    end
+
+    return given
+end
+
 L.Get = function(playerId)
     if GetResourceState(Script) == 'started' then
         local ok, progress = pcall(function() return exports[Script]:GetProgress(playerId) end)

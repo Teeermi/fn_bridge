@@ -181,6 +181,7 @@ Finish = function()
             { 'billing', FN_BILLING.Name() or 'none detected', FN_BILLING.Name() and 'ok' or 'fallback' },
             { 'coins', FN_COINS.Name() or 'none detected', FN_COINS.Name() and 'ok' or 'fallback' },
             { 'crime', FN_CRIME.Name() or 'none detected', FN_CRIME.Name() and 'ok' or 'fallback' },
+            { 'group', FN_GROUP.Name() or 'none detected', FN_GROUP.Name() and 'ok' or 'fallback' },
             { 'gov', FN_GOV.Name() or 'none detected', FN_GOV.Name() and 'ok' or 'fallback' },
             { 'doors', FN_DOORS.Name() or 'none detected', FN_DOORS.Name() and 'ok' or 'fallback' },
             { 'clothing', FN_APPEARANCE.Name() or 'none detected', FN_APPEARANCE.Name() and 'ok' or 'fallback' },

@@ -256,6 +256,16 @@ local function Tier19(framework, one)
         return G.RecordIncome('fnb_nokind', 5) == false, tostring(G.Name())
     end)
 
+    Check('GROUP guards', function()
+        local G = B.GROUP
+        for _, bad in ipairs({ 0, -1, 1.5, 0 / 0, math.huge, 'x', {}, true, 65003 }) do
+            local g = G.Get(bad)
+            if g.id ~= false or g.leader ~= false or #g.players ~= 0 or g.size ~= 0 or G.Same(bad, bad) ~= false or G.Befriend(bad, 65003) ~= false then return false, tostring(bad) end
+        end
+        if type(B.LEVELING.AwardShared({}, 'small', 'fnb:test')) ~= 'table' and B.LEVELING.Name() == false then return false, 'shared' end
+        return B.LEVELING.AwardShared(5, 'small', 'fnb:test') == false, tostring(G.Name())
+    end)
+
     Check('CRIME guards', function()
         local CR = B.CRIME
         if CR.Heat(nil, 'bribe') ~= false or CR.Heat('fnb_none', nil) ~= false or CR.Heat(-3, 'bribe') ~= false or CR.Heat(('x'):rep(65), 'bribe') ~= false then return false, 'guards' end
@@ -363,7 +373,7 @@ local function Tier19(framework, one)
     end)
 end
 
-local Named = { dispatch = 'FN_DISPATCH', phone = 'FN_PHONE', keys = 'FN_KEYS', jail = 'FN_JAIL', billing = 'FN_BILLING', coins = 'FN_COINS', crime = 'FN_CRIME', gov = 'FN_GOV', doors = 'FN_DOORS', voice = 'FN_VOICE', weather = 'FN_WEATHER', appearance = 'FN_APPEARANCE' }
+local Named = { dispatch = 'FN_DISPATCH', phone = 'FN_PHONE', keys = 'FN_KEYS', jail = 'FN_JAIL', billing = 'FN_BILLING', coins = 'FN_COINS', crime = 'FN_CRIME', group = 'FN_GROUP', gov = 'FN_GOV', doors = 'FN_DOORS', voice = 'FN_VOICE', weather = 'FN_WEATHER', appearance = 'FN_APPEARANCE' }
 local Ordered = { framework = true, inventory = true, notify = true, helpText = true, target = true, society = true }
 
 local function Active(area)
@@ -917,6 +927,10 @@ local function TierA()
                     and (B.DOORS.Get('fnbdoor') or {}).locked == true and B.DOORS.Get('fnb_nodoor') == nil
             end },
             { 'interact', function() return B.INTERACT.Has('cuff') == 'hook' end },
+            { 'group', function()
+                local name = B.GROUP.Name()
+                return (name == 'fnb_hooktest' or name == 'fn_social') and B.GROUP.Get(65003).size == 0
+            end },
             { 'crime', function()
                 local orgs = B.CRIME.Orgs() or {}
                 return B.CRIME.Name() == 'fnb_hooktest' and B.CRIME.Heat('fnbgang', 'bribe') == 12 and B.CRIME.Heat('fnbother', 'bribe') == false
