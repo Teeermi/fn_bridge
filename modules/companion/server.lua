@@ -341,6 +341,69 @@ function C.State(cid)
     return C.Joining(row.license) and 'busy' or 'offline'
 end
 
+-- ESX, QBCore and vRP: the leaving character is written right after these events, with no signal when the write lands.
+-- shortcut: a fixed 3 s instead of that signal, a slower database needs a longer hold.
+local SAVE_MS = 3000
+local leaving = {}
+
+local function left(cid)
+    if type(cid) ~= 'string' then return end
+    leaving[cid] = GetGameTimer() + SAVE_MS
+    SetTimeout(SAVE_MS + 1000, function()
+        if leaving[cid] and leaving[cid] <= GetGameTimer() then leaving[cid] = nil end
+    end)
+end
+C.Left = left
+
+if FN_BRIDGE.IsFramework('esx') then
+    AddEventHandler('esx:playerDropped', function(src) left(FN_FRAMEWORK.GetIdentifier(src)) end)
+elseif FN_BRIDGE.IsFramework('vrp') then
+    AddEventHandler('vRP:playerLeave', function(userId) left(tostring(userId)) end)
+elseif FN_BRIDGE.IsFramework('qb') then
+    for _, event in ipairs({ 'QBCore:Server:PlayerDropped', 'QBCore:Server:OnPlayerUnload' }) do
+        AddEventHandler(event, function(p)
+            if type(p) == 'table' then left(p.PlayerData and p.PlayerData.citizenid) else left(FN_FRAMEWORK.GetIdentifier(p)) end
+        end)
+    end
+end
+
+local function tail(id)
+    return type(id) == 'string' and id:match('[^:]+$') or nil
+end
+
+-- Same rule as C.Joining: a connected account without a character is about to read the row.
+function C.Choosing(account)
+    account = tail(account)
+    for _, s in ipairs(account and GetPlayers() or {}) do
+        if not FN_FRAMEWORK.GetIdentifier(tonumber(s)) then
+            for _, id in ipairs(GetPlayerIdentifiers(s)) do
+                if tail(id) == account then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- Adding to the bank of a character who is not on the server, one UPDATE each. ox_core keeps the balance in the database only.
+local CREDIT = {
+    esx = function(cid, amount)
+        if C.Choosing(cid) then return false, 'busy' end
+        return MySQL.update.await("UPDATE `users` SET `accounts` = JSON_SET(`accounts`, '$.bank', CAST(JSON_EXTRACT(`accounts`, '$.bank') AS DECIMAL(20,0)) + ?) WHERE `identifier` = ? AND JSON_EXTRACT(`accounts`, '$.bank') IS NOT NULL", { amount, cid }) == 1
+    end,
+    qb = function(cid, amount)
+        if C.Choosing(MySQL.scalar.await('SELECT `license` FROM `players` WHERE `citizenid` = ?', { cid })) then return false, 'busy' end
+        return MySQL.update.await(ADD_SQL, { amount, cid }) == 1
+    end,
+    ox = function(cid, amount, reason)
+        local account = exports.ox_core:GetCharacterAccount(tonumber(cid))
+        local result = account and exports.ox_core:CallAccount(account.accountId, 'addBalance', { amount = amount, message = reason })
+        return type(result) == 'table' and result.success == true
+    end,
+    vrp = function(cid, amount)
+        return MySQL.update.await('UPDATE `vrp_user_moneys` SET `bank` = COALESCE(`bank`, 0) + ? WHERE `user_id` = ?', { amount, tonumber(cid) }) == 1
+    end,
+}
+
 local function money(cid, amount, add, reason)
     reason = reason or 'companion'
     if started('qbx_core') then
@@ -361,7 +424,13 @@ local function money(cid, amount, add, reason)
     end
     local ok, p = pcall(FN_FRAMEWORK.GetPlayerFromIdentifier, cid)
     local src = ok and type(p) == 'table' and tonumber(p.source)
-    if not src then return false, 'offline' end
+    if leaving[cid] and leaving[cid] > GetGameTimer() or src and not GetPlayerName(src) then return false, 'busy' end
+    if not src then
+        local credit = add and CREDIT[FN_BRIDGE.frameworkName]
+        if not credit then return false, 'offline' end
+        local okC, done, why = pcall(credit, cid, amount, reason)
+        return okC and done == true, (not okC or done ~= true) and (okC and why or 'failed') or nil
+    end
     local F = FN_BRIDGE.FRAMEWORK
     if add then
         local okA, r = pcall(F.AddMoney, src, 'bank', amount, reason)

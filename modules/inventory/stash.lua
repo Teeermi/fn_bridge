@@ -20,6 +20,16 @@ local function Export(resource, name, ...)
     return ok and result or nil, ok
 end
 
+local function AddStash(id, stash)
+    return select(2, Export(OxRes, 'RegisterStash', id, stash.label, stash.slots, stash.weight, stash.owner, stash.groups, stash.coords))
+end
+
+local function AddHook(hook)
+    hook.id = Export(OxRes, 'registerHook', hook.event, hook.fn, hook.opts)
+
+    return hook.id
+end
+
 local function Allowed(playerId, stash)
     if not stash then return false end
 
@@ -66,10 +76,11 @@ local function Augment(I)
                 weight = math.max(math.floor(tonumber(opts.weight) or 100000), 1),
                 owner = (type(opts.owner) == 'string' or opts.owner == true) and opts.owner or nil,
                 groups = type(opts.groups) == 'table' and opts.groups or nil,
+                coords = opts.coords,
             }
             Stashes[id] = stash
 
-            if Ox then return select(2, Export(OxRes, 'RegisterStash', id, stash.label, stash.slots, stash.weight, stash.owner, stash.groups, opts.coords)) end
+            if Ox then return AddStash(id, stash) end
 
             return select(2, Export('qb-inventory', 'CreateInventory', id, { label = stash.label, maxweight = stash.weight, slots = stash.slots }))
         end
@@ -141,17 +152,22 @@ local function Augment(I)
         end
     end
 
-    local function Track(id)
+    local function Hook(event, fn, opts)
+        local hook = { event = event, fn = fn, opts = opts }
+        if not AddHook(hook) then return false end
+
         local resource = GetInvokingResource() or FN_BRIDGE.resourceName
         Hooks[resource] = Hooks[resource] or {}
-        table.insert(Hooks[resource], id)
+        table.insert(Hooks[resource], hook)
+
+        return true
     end
 
     if Ox then
         I.OnStash = function(prefix, cb)
             if (prefix ~= nil and not Id(prefix)) or not FN_BRIDGE.Callable(cb) then return false end
 
-            local id = Export(OxRes, 'registerHook', 'swapItems', function(p)
+            return Hook('swapItems', function(p)
                 local put = p.toType == 'stash'
                 local stash = put and p.toInventory or p.fromType == 'stash' and p.fromInventory or nil
                 if type(stash) ~= 'string' or (prefix and stash:sub(1, #prefix) ~= prefix) then return end
@@ -159,38 +175,23 @@ local function Augment(I)
                 local item = type(p.fromSlot) == 'table' and p.fromSlot or {}
                 pcall(cb, { playerId = p.source, stash = stash, action = put and 'put' or 'take', item = item.name, count = tonumber(p.count) or item.count, metadata = item.metadata })
             end, prefix and { inventoryFilter = { '^' .. prefix:gsub('[%-%.]', '%%%0') } } or {})
-            if not id then return false end
-
-            Track(id)
-
-            return true
         end
 
         I.OnGive = function(cb)
             if OxRes ~= 'fn_inventory' or not FN_BRIDGE.Callable(cb) then return false end
 
-            local id = Export(OxRes, 'registerHook', 'giveItem', function(p)
+            return Hook('giveItem', function(p)
                 local ok, allow = pcall(cb, { playerId = p.source, target = p.target, item = p.item, count = p.count })
                 if ok and allow == false then return false end
             end, {})
-            if not id then return false end
-
-            Track(id)
-
-            return true
         end
 
         I.OnShopBuy = function(cb)
             if not FN_BRIDGE.Callable(cb) then return false end
 
-            local id = Export(OxRes, 'registerHook', 'buyItem', function(p)
+            return Hook('buyItem', function(p)
                 pcall(cb, { playerId = p.source, shop = p.shopType, item = p.itemName, count = p.count, price = p.totalPrice or p.price, currency = p.currency or 'money' })
             end, {})
-            if not id then return false end
-
-            Track(id)
-
-            return true
         end
     end
 
@@ -234,12 +235,33 @@ Augment(FN_INVENTORY)
 FN_STASH.Augment = Augment
 
 FN_STASH.Release = function(resource)
-    for _, id in ipairs(Hooks[resource] or {}) do Export(OxRes, 'removeHooks', id) end
+    for _, hook in ipairs(Hooks[resource] or {}) do
+        if hook.id then Export(OxRes, 'removeHooks', hook.id) end
+    end
     Hooks[resource] = nil
 end
 
+-- The inventory keeps hooks and stashes in memory and counts hook ids from 1 again after its restart.
+-- onServerResourceStart, because exports still point at the stopped resource during onResourceStart.
+AddEventHandler('onServerResourceStart', function(resource)
+    if not Ox or resource ~= OxRes then return end
+
+    for id, stash in pairs(Stashes) do AddStash(id, stash) end
+    for _, hooks in pairs(Hooks) do
+        for _, hook in ipairs(hooks) do
+            if not hook.id then AddHook(hook) end
+        end
+    end
+end)
+
 AddEventHandler('onResourceStop', function(resource)
     FN_STASH.Release(resource)
+
+    if resource == OxRes then
+        for _, hooks in pairs(Hooks) do
+            for _, hook in ipairs(hooks) do hook.id = nil end
+        end
+    end
 
     for _, list in pairs(Usable) do
         for i = #list, 1, -1 do

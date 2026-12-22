@@ -240,7 +240,7 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `StarterItems` | `playerId` | array of `{ item, amount, meta }` from the framework's starter list |
 | `Money` | `key` | cash + bank of an offline character, or `nil` |
 | `Balance` | `key`, `account` (`bank` or `cash`) | one account of an offline character, or `nil` |
-| `Bank` | `key`, `delta` (whole number, + adds, - takes), `reason` (optional) | `true`, or `false` and `input`, `funds`, `busy` (the character is logging in or out, try again), `offline` (the framework cannot change an offline character: everything but Qbox) or `failed`. Online or offline, it never takes more than the bank holds. Same as the `CharacterBank` export |
+| `Bank` | `key`, `delta` (whole number, + adds, - takes), `reason` (optional) | `true`, or `false` and `input`, `funds`, `busy` (the character is logging in or out, try again in a few seconds), `offline` (taking from an offline character works on Qbox only) or `failed`. Adding works for online and offline characters on every framework except standalone. It never takes more than the bank holds. Same as the `CharacterBank` export |
 | `Dossier` | `key` | `{ veh, lic, rec, jail }`: vehicles, licences, fines, jail time |
 | `Spawns` | `playerId`, `key`, `isNew` | points from the `spawns` hook and `exclusive` (`true` = use only these), `{}, false` without a hook |
 
@@ -1035,7 +1035,7 @@ Events (server, `AddEventHandler`):
 | `GetOffline` | character identifier | `{ minutes }` for a character who is not loaded (character select), or `false` |
 | `CommunityService` | `playerId`, `actions`, `opts` | boolean, error; `actions = 0` ends it |
 
-`opts`: `{ reason, by }`, `by` is the officer's server id. Reads fn_jail first, then qb-prison, xt-prison (Qbox), pickle_prisons, esx_jail and esx-qalle-jail, community service from esx_communityservice. pickle_prisons only takes sentences from an officer's client, so it needs `by`. Errors: `'offline'`, `'none'`, `'officer'`, `'unsupported'` (`Release` on pickle_prisons, which has no release API), `'failed'`. `IsSupported('JAIL', 'Release')` is `false` when the picked adapter cannot release. Hooks: `jail` = `{ send = fn(playerId, minutes, opts), release = fn(playerId, opts), get = fn(playerId), offline = fn(identifier) }`, `communityService` = `function(playerId, actions, opts)`.
+`opts`: `{ reason, by }`, `by` is the officer's server id. Reads fn_jail first, then qb-prison, xt-prison (Qbox), pickle_prisons, esx_jail and esx-qalle-jail, community service from fn_jail (when it has the `CommunityService` export), then esx_communityservice. pickle_prisons only takes sentences from an officer's client, so it needs `by`. Errors: `'offline'`, `'none'`, `'officer'`, `'unsupported'` (`Release` on pickle_prisons, which has no release API), `'failed'`. `IsSupported('JAIL', 'Release')` is `false` when the picked adapter cannot release, `IsSupported('JAIL', 'CommunityService')` when nothing on the server takes community service. Hooks: `jail` = `{ send = fn(playerId, minutes, opts), release = fn(playerId, opts), get = fn(playerId), offline = fn(identifier) }`, `communityService` = `function(playerId, actions, opts)`.
 
 ### VEHICLES (server)
 
@@ -1211,7 +1211,7 @@ The server asks the host for a short lived upload link, so the API token never r
 | `RegisterUsable` | `itemName`, `predicate`, `onUse` (or `itemName`, `resourceName`, `handler`) | boolean |
 
 - Stashes: ox_inventory and qb-inventory (2.x exports); elsewhere `IsSupported` is `false`. `weight` in grams. The client can still open one with `OpenInventory('stash', id)`: ox_inventory checks `groups` and `owner` itself, and on qb-inventory and ps-inventory fn_bridge now opens only stashes registered with `RegisterStash` and checks `groups` (job or gang with a minimum grade) and `owner` (a character identifier). `OpenInventory('player', serverId)` there needs the target within 3 m.
-- `OnStash` and `OnShopBuy` use ox_inventory hooks; elsewhere they return `false`. `OnGive` works with fn_inventory only and returns `false` elsewhere. Hooks end when your resource stops. Return nothing from `cb`, it only watches.
+- `OnStash` and `OnShopBuy` use ox_inventory hooks; elsewhere they return `false`. `OnGive` works with fn_inventory only and returns `false` elsewhere. Hooks end when your resource stops. After a restart of the inventory fn_bridge puts them back, together with every stash from `RegisterStash`. Return nothing from `cb`, it only watches.
 - `RegisterUsable` lets several scripts share one item. fn_bridge registers the item once; on use it asks each script's `predicate(playerId, item)` in the order they registered and runs `onUse(playerId, item)` of the first that says `true`. With the second form, `handler(playerId, item)` does both and returns `true` when it took the use; `false` passes it to the next script. Example: one `tablet` item opens fn_mdt for police, fn_business for a company and fn_crime for a gang. Registering again from the same resource replaces its entry.
 
 ### DOORS (server)

@@ -1,5 +1,15 @@
 # fn_bridge changelog
 
+## 1.7.38 (2026-12-22)
+
+Added
+- JAIL.CommunityService sends community service to fn_jail when your fn_jail has it. Your own communityService hook still goes first and esx_communityservice is the last choice. IsSupported('JAIL', 'CommunityService') now says whether anything on the server can take it.
+- CHARACTERS.Bank and the CharacterBank export can add money to a character who is not on the server on ESX, QBCore, ox_core and vRP too. Before, only Qbox could, so a deposit going back to somebody who had left was lost. Taking money from an offline character still works on Qbox only.
+
+Fixed
+- CHARACTERS.Bank answers busy for the few seconds in which ESX, QBCore or vRP saves a leaving character. Money added in that moment used to be overwritten.
+- INVENTORY.OnStash, INVENTORY.OnGive and INVENTORY.OnShopBuy went silent after a restart of fn_inventory or ox_inventory until the script that used them was restarted too. The bridge now puts them back, once each, together with the stashes your scripts registered.
+
 ## 1.7.37 (2026-12-22)
 
 Added

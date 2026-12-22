@@ -71,6 +71,42 @@ local Characters = {
 
 Characters.qbx = Characters.qb
 
+-- The bank of a probe row that never joined, read back from the database.
+local BankRow = {
+    esx = { "UPDATE users SET accounts = '{\"bank\":1000,\"money\":5}' WHERE identifier = ?", "SELECT JSON_EXTRACT(accounts, '$.bank') FROM users WHERE identifier = ?" },
+    qb = { "UPDATE players SET money = '{\"bank\":1000,\"cash\":5}' WHERE citizenid = ?", "SELECT JSON_EXTRACT(money, '$.bank') FROM players WHERE citizenid = ?" },
+    ox = { "INSERT INTO accounts (id, label, owner, type, isDefault, balance) VALUES (99000001, 'fnbprobe', ?, 'personal', 1, 1000)", 'SELECT balance FROM accounts WHERE owner = ? AND isDefault = 1', 'DELETE FROM accounts WHERE owner = ?' },
+    vrp = { 'INSERT INTO vrp_user_moneys (user_id, bank) VALUES (?, 1000)', 'SELECT bank FROM vrp_user_moneys WHERE user_id = ?', 'DELETE FROM vrp_user_moneys WHERE user_id = ?' },
+}
+BankRow.qbx = BankRow.qb
+
+local function OfflineBank(framework, one)
+    local sql, C = BankRow[framework], FN_COMPANION
+    local function bank() return tonumber(MySQL.scalar.await(sql[2], { one })) end
+    MySQL.query.await(sql[1], { one })
+    local ok, result, detail = pcall(function()
+        local x = exports[GetCurrentResourceName()]
+        local start = bank()
+        local add, addWhy = x:CharacterBank(one, 7, 'selftest')
+        local after = bank()
+        local take, takeWhy = x:CharacterBank(one, -7, 'selftest')
+        local rest = bank()
+        local lost, lostWhy = x:CharacterBank('fnbprobe:none', 7, 'selftest')
+        local wait, held = 'busy', after
+        if framework ~= 'qbx' and framework ~= 'ox' then
+            C.Left(one)
+            wait = select(2, x:CharacterBank(one, 7, 'selftest'))
+            held = bank()
+        end
+        local good = start == 1000 and add == true and after == 1007 and not lost and lostWhy ~= nil and wait == 'busy'
+        if framework == 'qbx' then good = good and take == true and rest == 1000 else good = good and take == false and takeWhy == 'offline' and rest == 1007 and held == after end
+        return good, ('start %s add %s/%s bank %s take %s/%s bank %s unknown %s/%s leaving %s'):format(start, tostring(add), tostring(addWhy), after, tostring(take), tostring(takeWhy), rest, tostring(lost), tostring(lostWhy), tostring(wait))
+    end)
+    if sql[3] then MySQL.query.await(sql[3], { one }) end
+    if not ok then error(result, 0) end
+    return result, detail
+end
+
 local function Tier19(framework, one)
     local FRAMEWORK, B = FN_BRIDGE.FRAMEWORK, FN_BRIDGE
     local managed = B.IsSupported('FRAMEWORK', 'CreateJob')
@@ -572,6 +608,8 @@ local function TierA()
 
             return type(character) == 'table' and character.firstName == Probe.firstName and character.lastName == Probe.lastName .. '1', json.encode(character)
         end)
+
+        Check('CharacterBank for a character who is not on the server', function() return OfflineBank(framework, one) end)
 
         Check('GetOfflineCharName', function()
             local name = FRAMEWORK.GetOfflineCharName(one)

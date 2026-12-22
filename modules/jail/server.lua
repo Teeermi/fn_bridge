@@ -183,6 +183,11 @@ J.GetOffline = function(identifier)
     return minutes and minutes > 0 and { minutes = math.ceil(minutes) } or false
 end
 
+-- fn_jail has this export only in newer versions, and reading a missing export throws.
+local function JailService()
+    return Started('fn_jail') and pcall(function() return exports.fn_jail.CommunityService end)
+end
+
 J.CommunityService = function(playerId, actions, opts)
     playerId, actions = Online(playerId), math.floor(tonumber(actions) or -1)
     if not playerId then return false, 'offline' end
@@ -192,6 +197,11 @@ J.CommunityService = function(playerId, actions, opts)
     if FN_BRIDGE.Callable(hook) then
         local done = Run(hook, playerId, actions, type(opts) == 'table' and opts or {})
         return done ~= false, done == false and 'failed' or nil
+    end
+
+    if JailService() then
+        local done, why = Run(function() return exports.fn_jail:CommunityService(playerId, actions, type(opts) == 'table' and opts or {}) end)
+        return done == true, done ~= true and (why or 'failed') or nil
     end
 
     if not Started('esx_communityservice') then return false, 'none' end
@@ -209,4 +219,8 @@ FN_BRIDGE.SupportedWhen('JAIL', 'Release', function()
     local adapter = Pick()
 
     return adapter ~= nil and FN_BRIDGE.Callable(adapter.release)
+end)
+
+FN_BRIDGE.SupportedWhen('JAIL', 'CommunityService', function()
+    return FN_BRIDGE.Callable(FN_BRIDGE.Setting('communityService')) or JailService() or Started('esx_communityservice')
 end)
