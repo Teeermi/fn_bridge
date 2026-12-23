@@ -508,7 +508,7 @@ FN_FRAMEWORK.GetJobMembers = function(jobName, options)
 
     options = type(options) == 'table' and options or {}
     local limit = math.min(math.max(math.floor(tonumber(options.limit) or 500), 1), 500)
-    local offset = math.max(math.floor(tonumber(options.offset) or 0), 0)
+    local offset = math.min(math.max(math.floor(tonumber(options.offset) or 0), 0), 100000)
     local rows = MySQL.query.await(('SELECT c.charId, c.firstName, c.lastName, g.name, g.grade FROM character_groups g JOIN characters c ON c.charId = g.charId WHERE g.name IN (%s) AND c.deleted IS NULL ORDER BY c.charId LIMIT %d OFFSET %d'):format(FN_DB.Placeholders(#jobs), limit, offset), jobs) or {}
     local jobList = FN_FRAMEWORK.GetJobs()
 

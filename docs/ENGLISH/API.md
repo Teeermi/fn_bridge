@@ -828,6 +828,11 @@ Game actions without game natives, so a script runs on FiveM, on AmericasM and l
 | `GetModelSize` | `model` | `min, max` vectors |
 | `SpawnPed` | `model, coords, opts?` | ped handle or `nil` |
 | `SpawnObject` | `model, coords, opts?` | object handle or `nil` |
+| `GetClothingCollections` | `ped` | the names of the clothing packs this ped can wear. `''` is the first one from the game |
+| `CountClothing` | `ped, kind, slot, collection, number?` | how many pieces the pack has in that slot, or how many textures the piece has when you give `number`. `kind` is `'component'` or `'prop'` |
+| `ClothingNumber` | `ped, kind, slot, collection, number` | the number the piece has for `SetComponent` and `SetProp`, where all packs are counted together. `nil` when the pack has no such piece |
+| `WearClothing` | `ped, kind, slot, collection, number, texture` | `true` when the piece is on. It waits up to 1.5 s for the files. `number` counts from 0 inside the pack, so another pack does not change it |
+| `SpawnWeapon` | `weapon, coords, opts?` | A gun as an object, for example on a player's back. `opts.components` (list of components), `opts.tint`, and `opts.body` for a component that is a whole gun and replaces the model. Object handle or `nil` |
 | `SpawnVehicle` | `model, coords, opts?` | vehicle handle or `nil` |
 | `ClonePed` | `ped, opts?` | ped handle, or `nil` when the source ped or the clone does not exist |
 | `DeleteEntity` | `entity` | `true` when it existed |
@@ -850,6 +855,9 @@ Game actions without game natives, so a script runs on FiveM, on AmericasM and l
 | `IsPlayingAnim` | `ped, dict, clip, flag?` | boolean |
 | `IsFighting` | `ped` | `true` with any weapon in hand or in a fist fight |
 | `IsSwimming` | `ped` | boolean |
+| `SetWeaponTint` | `ped`, `weapon`, `tint` | The colour of a weapon the ped has. `nil` or `0` brings back the normal one |
+| `WeaponTakesComponent` | `weapon`, `component` | `true` when the weapon takes this component |
+| `SetWeaponComponent` | `ped`, `weapon`, `component`, `on` | Puts the component on a weapon the ped has, `on = false` takes it off |
 | `ClearTasks` | `ped, immediately?` | none |
 | `LoadClipSet` | `clipset, timeout?` (ms, default 5000) | `true`, or `false` when it did not load |
 | `ReleaseClipSet` | `clipset` | none |
@@ -990,6 +998,91 @@ end)
 
 Pass `req.address` and `req.headers`, not `req` itself: the request carries functions, and functions are slow to
 send to another resource.
+
+## FN_BRIDGE.PHOTOS
+
+One place for photos of everything players can buy. How the owner adds them is in [_INSTALL.md](_INSTALL.md#photos).
+A photo has a kind and a key, always in lower case:
+
+| Kind | Key |
+| --- | --- |
+| `vehicles` | `<model>`, and `<model>/00` to `<model>/23` for a turn of 24 frames |
+| `weapons` | `<weapon>`, for example `weapon_pistol` |
+| `skins` | `<skin>` |
+| `clothes` | `<m or f>/<part>/<collection>/<number>_<texture>`. The number counts within the collection, game clothes are in `base`. Let `Clothes` build it |
+
+Both sides:
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Url` | `kind`, `key` | the address, or `nil` when there is no such photo |
+| `Vehicle` | `model` | your photo, or the picture from docs.fivem.net when there is none. A car from a pack has none there either, so the page still needs a placeholder |
+| `Frames` | `model` | `24` when the whole turn is there, otherwise `0` |
+| `List` | `kind`, `part` | a set `{ [name] = true }` of the photos there are, or `nil` when there are none. `clothes` needs `part`, for example `m/jbib`, and its names are `<collection>/<number>_<texture>` |
+| `Template` | `kind` | an address with `{key}` in it, for a page that shows many photos, or `nil` |
+| `Key` | `kind`, `key` | the key in lower case, or `nil` when it is not valid |
+| `Clothes` | `sex`, `slot`, `id`, `collection`, `number`, `texture` | a clothes key. `slot` is `component` or `prop`, `id` is the game id |
+
+Server only:
+
+| Function | Args | Returns |
+| --- | --- | --- |
+| `Save` | `kind`, `key`, `base64` | `true` when the webp is on the disk. Check who sent it and what is inside before you call it |
+| `Missing` | `kind`, `keys` | the keys from the list that have no photo yet |
+| `Kept` | `part` | one string with the names of the clothes photos already saved for that part, for example `m/jbib`, with spaces between them. It also works when the server has no https address |
+
+```lua
+local photo = FN_BRIDGE.PHOTOS.Url('weapons', 'weapon_pistol')
+local frames = FN_BRIDGE.PHOTOS.Frames('sultan')
+for i = 0, frames - 1 do
+    local frame = FN_BRIDGE.PHOTOS.Url('vehicles', ('sultan/%02d'):format(i))
+end
+
+local have = FN_BRIDGE.PHOTOS.List('clothes', 'm/jbib')
+local key = FN_BRIDGE.PHOTOS.Clothes('m', 'component', 11, '', 15, 0)
+SendNUIMessage({ action = 'grid', photos = have, template = FN_BRIDGE.PHOTOS.Template('clothes') })
+```
+
+On the client the first call for a kind (for clothes: for a part) asks the server for the list and waits for the answer,
+so call it in a thread. After that the list is in memory. Until the server has any photo, nothing is asked.
+When new photos arrive, the list is read again on the next call.
+
+## FN_STUDIO
+
+A photo studio for admin tools. It puts the camera on an object or a ped, takes the photo on two backgrounds and cuts the background out. Load it in `shared_scripts` after the bridge, and add the script to the page of your resource:
+
+```lua
+shared_scripts { '@fn_bridge/import.lua', '@fn_bridge/studio.lua' }
+```
+
+```html
+<script async src="https://cfx-nui-fn_bridge/web/studio.js"></script>
+```
+
+Server. `Open` starts a session for one admin and returns a token. Without an open session no photo is accepted. `may` is checked again with every part, `allow` checks the name, and `save` gets the finished webp file as base64.
+
+```lua
+local token = FN_STUDIO.Open(source, {
+    may = function(src) return FN_BRIDGE.HELPER.IsAdmin(src) end,
+    allow = function(name) return FN_BRIDGE.PHOTOS.Key('clothes', name) == name end,
+    save = function(name, b64) return FN_BRIDGE.PHOTOS.Save('clothes', name, b64) end,
+})
+local result = FN_STUDIO.Part(source, token, name, i, n, part)
+local saved = FN_STUDIO.Close(source, token)
+```
+
+`Part` returns `{ ok = true }`, or `{ ok = false, err = 'denied' | 'bad' | 'image' | 'upload' }`. A session ends after 15 minutes without a photo and when the admin leaves.
+
+Client. Call these from a thread. `Start` hides the player and moves the camera to `FN_STUDIO.BASE`, `Stop` brings everything back, also when the resource stops.
+
+| Call | Returns |
+|---|---|
+| `FN_STUDIO.Start()` | nothing |
+| `FN_STUDIO.Shoot({ name, centre, eye, size, fov, px, settle, bare, minus })` | the image as base64, or `nil` and the reason, then `true` when the edge of the frame cuts the object |
+| `FN_STUDIO.Upload(send, name, b64)` | `true`, or `false` and the reason. `send(name, i, n, part)` passes one part to your server callback |
+| `FN_STUDIO.Stop()` | nothing |
+
+`bare = true` only remembers the frame. The next photo with `minus = true` keeps what is new since that frame, for example a jacket without the body.
 
 ## Added in 1.9
 
@@ -1304,7 +1397,7 @@ fn_mdt now comes first in the list, before fn_phone: `exports.fn_mdt:alert(alert
 .place { position: fixed; top: 240px; right: 32px; }
 ```
 
-Place the element where the panel stands when it is alone, 240 px from the top and 32 px from the right on a 1920 by 1080 screen. The file measures it, tells the pages of other scripts and moves it down when something stands above. The panel that appeared first is on top and the gap is 10 px. An empty element takes no room, so leave it in the page and add or hide only what is inside. Put your own animations on the inside as well, because the file sets `transform` on the element.
+Place the element where the panel stands when it is alone, 240 px from the top and 32 px from the right on a 1920 by 1080 screen. The file measures it, tells the pages of other scripts and moves it down when something stands above. The panel that appeared first is on top and the gap is 10 px. When all of them are taller than the screen, the oldest ones hide until there is room again. An empty element takes no room, so leave it in the page and add or hide only what is inside. Put your own animations on the inside as well, because the file sets `transform` on the element.
 
 | `data-side` | Where the panel stands |
 | --- | --- |
@@ -1395,6 +1488,7 @@ Only fn_bridge writes these. Read them instead of polling natives.
 | `GlobalState.fn_vehicleDriver` | boolean | on enter, leave and seat change |
 | `GlobalState.fn_playerCoords` | vector3 | every 250 ms |
 | `GlobalState.fn_playerWeapon` | hash | when it changes (checked every 250 ms) |
+| `GlobalState.fn_photos` | table or `nil` | address and version of the photos, on both sides. `nil` when there are none |
 | `GlobalState.fn_jobCounter` | map | online players per job, on both sides |
 
 ```lua

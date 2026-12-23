@@ -104,6 +104,7 @@ local function BuildPlayerData(playerId, player)
     local playerData = player.PlayerData or {}
     local charInfo = playerData.charinfo or {}
     local job = playerData.job or {}
+    local grade = job.grade or {}
     local metadata = playerData.metadata or {}
 
     return {
@@ -113,9 +114,9 @@ local function BuildPlayerData(playerId, player)
         job = {
             name = job.name or 'unemployed',
             label = job.label or 'Unemployed',
-            grade = job?.grade?.level or 0,
-            grade_name = job?.grade?.name or 'unemployed',
-            grade_label = job?.grade?.name or 'Unemployed',
+            grade = grade.level or 0,
+            grade_name = grade.name or 'unemployed',
+            grade_label = grade.name or 'Unemployed',
         },
         char = {
             firstName = charInfo.firstname or '',
@@ -136,7 +137,7 @@ local function BuildPlayerData(playerId, player)
             if onDuty ~= nil then player.Functions.SetJobDuty(onDuty and true or false) end
         end,
         addAccountMoney = function(accountName, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             local moneyType = FN_FRAMEWORK.ResolveAccount(accountName)
             if not moneyType then return false end
@@ -144,7 +145,7 @@ local function BuildPlayerData(playerId, player)
             return player.Functions.AddMoney(moneyType, amount, 'fn_bridge') and true or false
         end,
         removeAccountMoney = function(accountName, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             local moneyType = FN_FRAMEWORK.ResolveAccount(accountName)
             if not moneyType then return false end
@@ -152,7 +153,7 @@ local function BuildPlayerData(playerId, player)
             return player.Functions.RemoveMoney(moneyType, amount, 'fn_bridge') and true or false
         end,
         getAccounts = function()
-            local money = player.PlayerData?.money or {}
+            local money = player.PlayerData and player.PlayerData.money or {}
 
             return {
                 cash = money.cash or 0,
@@ -188,7 +189,7 @@ FN_FRAMEWORK.GetPlayerFromIdentifier = function(identifier)
     if type(identifier) ~= 'string' then return false end
 
     local player = FN_FRAMEWORK.obj.Functions.GetPlayerByCitizenId(identifier)
-    if not player?.PlayerData then return false end
+    if not (player and player.PlayerData) then return false end
 
     return BuildPlayerData(player.PlayerData.source, player)
 end
@@ -201,7 +202,7 @@ local function PublishGroup(playerId)
 end
 
 local function OnPlayerLoaded(player)
-    local playerId = tonumber(player?.PlayerData?.source)
+    local playerId = player and player.PlayerData and tonumber(player.PlayerData.source)
     if not playerId then return end
 
     PublishGroup(playerId)
@@ -240,7 +241,7 @@ FN_FRAMEWORK.GetOfflineCharName = function(identifier, separate)
     if player then return player.getName(separate) end
 
     local row = MySQL.single.await('SELECT charinfo FROM players WHERE citizenid = ?', {identifier})
-    if not row?.charinfo then return false end
+    if not (row and row.charinfo) then return false end
 
     local charInfo = json.decode(row.charinfo)
     if type(charInfo) ~= 'table' then return false end
@@ -316,7 +317,7 @@ FN_FRAMEWORK.SearchCharacters = function(query, limit)
 
             if type(jobData) == 'table' then
                 jobName = jobData.name
-                grade = tonumber(jobData?.grade?.level) or 0
+                grade = jobData.grade and tonumber(jobData.grade.level) or 0
             end
 
             result[#result + 1] = {
@@ -403,8 +404,8 @@ FN_FRAMEWORK.GetJobMembers = function(jobName, options)
                 lastName = charInfo.lastname or '',
                 name = TrimName(charInfo.firstname, charInfo.lastname),
                 job = jobData.name,
-                grade = tonumber(jobData?.grade?.level) or 0,
-                gradeLabel = jobData?.grade?.name or '',
+                grade = jobData.grade and tonumber(jobData.grade.level) or 0,
+                gradeLabel = jobData.grade and jobData.grade.name or '',
             }
         end
     end
@@ -415,7 +416,7 @@ end
 FN_FRAMEWORK.SetJobOffline = function(identifier, jobName, jobGrade)
     if type(identifier) ~= 'string' or type(jobName) ~= 'string' then return false end
 
-    local sharedJobs = FN_FRAMEWORK.obj?.Shared?.Jobs
+    local sharedJobs = (FN_FRAMEWORK.obj and FN_FRAMEWORK.obj.Shared or {}).Jobs
     local sharedJob = sharedJobs and sharedJobs[jobName]
     if not sharedJob then return false end
 
@@ -439,7 +440,7 @@ end
 
 FN_FRAMEWORK.CheckJobDuty = function(playerId)
     local player = GetQbPlayer(playerId)
-    if not player?.PlayerData?.job then return false end
+    if not (player and player.PlayerData and player.PlayerData.job) then return false end
 
     return player.PlayerData.job.onduty and true or false
 end
@@ -448,7 +449,7 @@ FN_FRAMEWORK.SetJobDuty = function(playerId, dutyStatus)
     if type(dutyStatus) ~= 'boolean' then return false end
 
     local player = GetQbPlayer(playerId)
-    if not player?.PlayerData?.job then return false end
+    if not (player and player.PlayerData and player.PlayerData.job) then return false end
 
     player.Functions.SetJobDuty(dutyStatus)
 
@@ -457,7 +458,7 @@ end
 
 FN_FRAMEWORK.GetJobs = function()
     local jobs = {}
-    local sharedJobs = FN_FRAMEWORK.obj?.Shared?.Jobs
+    local sharedJobs = (FN_FRAMEWORK.obj and FN_FRAMEWORK.obj.Shared or {}).Jobs
     if not sharedJobs then return jobs end
 
     for jobName, sharedJob in pairs(sharedJobs) do
@@ -531,7 +532,7 @@ FN_FRAMEWORK.GetUsable = function(itemName)
 end
 
 FN_FRAMEWORK.GetItemLabel = function(itemName)
-    local sharedItems = FN_FRAMEWORK.obj?.Shared?.Items
+    local sharedItems = (FN_FRAMEWORK.obj and FN_FRAMEWORK.obj.Shared or {}).Items
     local item = sharedItems and sharedItems[itemName]
     if not item then return itemName end
 
@@ -548,7 +549,7 @@ end
 
 local function ReadOfflineMetadata(identifier)
     local row = MySQL.single.await('SELECT metadata FROM players WHERE citizenid = ?', {identifier})
-    if not row?.metadata then return nil end
+    if not (row and row.metadata) then return nil end
 
     local metadata = json.decode(row.metadata)
     if type(metadata) ~= 'table' then return nil end
@@ -566,7 +567,7 @@ FN_FRAMEWORK.CheckLicense = function(identifier, license)
     if type(identifier) ~= 'string' or type(license) ~= 'string' then return false end
 
     local player = GetLoadedPlayerByIdentifier(identifier)
-    local metadata = player?.PlayerData?.metadata or ReadOfflineMetadata(identifier)
+    local metadata = player and player.PlayerData and player.PlayerData.metadata or ReadOfflineMetadata(identifier)
     if not metadata then return false end
 
     local licences = metadata[LicenceKey(metadata)]
@@ -578,7 +579,7 @@ local function SetLicense(identifier, license, granted)
     if type(identifier) ~= 'string' or type(license) ~= 'string' then return false end
 
     local player = GetLoadedPlayerByIdentifier(identifier)
-    if player?.PlayerData then
+    if player and player.PlayerData then
         local metadata = player.PlayerData.metadata or {}
         local key = LicenceKey(metadata)
         local licences = type(metadata[key]) == 'table' and metadata[key] or {}

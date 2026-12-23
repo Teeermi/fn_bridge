@@ -17,7 +17,7 @@ FN_SOCIETY.GetMoney = function(societyName)
 end
 
 FN_SOCIETY.AddMoney = function(societyName, amount)
-    if type(amount) ~= 'number' or amount <= 0 then return false end
+    if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
     local result = SafeExport('AddMoney', societyName, amount, 'fn_bridge')
 
@@ -25,7 +25,7 @@ FN_SOCIETY.AddMoney = function(societyName, amount)
 end
 
 FN_SOCIETY.RemoveMoney = function(societyName, amount)
-    if type(amount) ~= 'number' or amount <= 0 or FN_SOCIETY.GetMoney(societyName) < amount then return false end
+    if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) or FN_SOCIETY.GetMoney(societyName) < amount then return false end
 
     return SafeExport('RemoveMoney', societyName, amount, 'fn_bridge') == true
 end

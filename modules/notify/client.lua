@@ -154,6 +154,31 @@ RegisterNetEvent('fn_bridge/client/notify', function(message, messageType, time,
     Notify(resource, message, messageType, time)
 end)
 
+local NoAnswer = {
+    ar = 'السيرفر لا يستجيب. حاول بعد لحظات.',
+    cs = 'Server neodpovídá. Zkus to za chvíli.',
+    de = 'Der Server antwortet nicht. Versuch es gleich noch mal.',
+    en = 'The server is not responding. Try again in a moment.',
+    es = 'El servidor no responde. Inténtalo en un momento.',
+    fr = 'Le serveur ne répond pas. Réessaie dans un instant.',
+    it = 'Il server non risponde. Riprova tra poco.',
+    nl = 'De server reageert niet. Probeer het zo opnieuw.',
+    pl = 'Serwer nie odpowiada. Spróbuj za chwilę.',
+    ['pt-br'] = 'O servidor não está respondendo. Tente de novo em instantes.',
+    ro = 'Serverul nu răspunde. Încearcă peste câteva clipe.',
+    tr = 'Sunucu yanıt vermiyor. Birazdan tekrar dene.',
+}
+
+local quiet = 0
+
+AddEventHandler('fn_bridge/client/silent', function()
+    local now = GetGameTimer()
+    if now < quiet then return end
+    quiet = now + 8000
+    local lang = FN_HELPER.GetLanguage()
+    Notify(GetInvokingResource(), NoAnswer[lang] or NoAnswer[lang:sub(1, 2)] or NoAnswer.en, 'error')
+end)
+
 CreateThread(function()
     if not FN_NOTIFY.notifiers[FN_BRIDGE.notifyName] then
         print('^3setr fn_bridge:notify is "'..tostring(FN_BRIDGE.notifyName)..'"^7 which nothing here implements, so notifications are off. Supported: '..table.concat(FN_NOTIFY.SupportedNames(FN_NOTIFY.notifiers), ', '))

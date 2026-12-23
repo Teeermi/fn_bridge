@@ -31,6 +31,24 @@ if isServer then
 
     AddEventHandler('playerDropped', function() spent[source] = nil end)
 
+    local function finite(n) return n == n and n < math.huge and n > -math.huge end
+
+    local function clean(t, depth)
+        for k, v in next, t do
+            local kind, ok = type(v), type(k) ~= 'table' and (type(k) ~= 'number' or finite(k))
+            if kind == 'table' then
+                ok = ok and depth < 20
+                if ok then clean(v, depth + 1) end
+            elseif kind == 'number' then
+                ok = ok and finite(v)
+            elseif kind == 'quat' or kind:find('^vector') then
+                ok = ok and finite(#v)
+            end
+            if not ok then t[k] = nil end
+        end
+        return t
+    end
+
     local function charge(src, n)
         local now = GetGameTimer() // 1000
         local s = spent[src]
@@ -70,7 +88,8 @@ if isServer then
                     end
                     if not fn and am then return TriggerClientEvent(EVENT, src, r[1], MISS, home(r[2])) end
                     if not fn then return TriggerClientEvent(EVENT, src, r[1], MISS) end
-                    local res = table.pack(xpcall(fn, debug.traceback, src, table.unpack(args, 1, math.min(math.tointeger(args.n) or #args, 32))))
+                    local n = math.min(math.tointeger(args.n) or #args, 32)
+                    local res = table.pack(xpcall(fn, debug.traceback, src, table.unpack(clean(args, 0), 1, n)))
                     if not res[1] then
                         print(('^1SCRIPT ERROR: %s^0'):format(res[2]))
                         return TriggerClientEvent(EVENT, src, r[1])
@@ -84,7 +103,8 @@ if isServer then
     local function serve(src, name, ...)
         local fn = handlers[name]
         if not fn or charge(src, 1).n > 120 then return { n = 0 } end
-        local res = table.pack(xpcall(fn, debug.traceback, src, ...))
+        local args = table.pack(...)
+        local res = table.pack(xpcall(fn, debug.traceback, src, table.unpack(clean(args, 0), 1, select('#', ...))))
         if not res[1] then
             print(('^1SCRIPT ERROR: %s^0'):format(res[2]))
             return { n = 0 }
@@ -103,7 +123,7 @@ if isServer then
                 if capped then return true end
             end
             local ok, res = pcall(ox.register, name, function(src, ...)
-                if charge(src, 1).n <= 120 then return fn(src, ...) end
+                if charge(src, 1).n <= 120 then return fn(src, table.unpack(clean(table.pack(...), 0), 1, select('#', ...))) end
             end)
             if ok then return am or res end
             if not capped then
@@ -179,7 +199,7 @@ local function send(name, cb, late, ...)
     SetTimeout(TIMEOUT, function()
         local w = waiting[id]
         waiting[id] = nil
-        if w and w.late then w.late() end
+        if w then (w.late or w.cb)() end
     end)
 end
 
@@ -224,3 +244,60 @@ lib.callback = setmetatable({ await = await, register = ox.register }, {
         send(name, cb, nil, ...)
     end,
 })
+
+local hear, focus = RegisterNUICallback, SetNuiFocus
+if not hear then return end
+
+local LIMIT = tonumber(GetResourceMetadata(RES, 'fn_bridge_nui_limit', 0)) or 10000
+local late, visit = {}, 0
+
+if focus then
+    SetNuiFocus = function(on, ...)
+        if not on then late, visit = {}, visit + 1 end
+        return focus(on, ...)
+    end
+end
+
+local function refused(res)
+    return not res or type(res) == 'table' and (res.ok == false or res.err ~= nil or res.error ~= nil)
+end
+
+RegisterNUICallback = function(name, fn, limit)
+    if limit == nil then limit = LIMIT end
+    if not limit or limit <= 0 then return hear(name, fn) end
+    hear(name, function(data, cb)
+        local key = next(late) and name .. ':' .. json.encode(data)
+        local w = key and late[key]
+        if w then late[key] = nil end
+        if w and w.done then return cb(w.res) end
+        local again = w
+        w = w or { visit = visit }
+        w.cb = cb
+        SetTimeout(limit, function()
+            if w.cb ~= cb then return end
+            w.cb = nil
+            if w.visit == visit then
+                w.key = key or name .. ':' .. json.encode(data)
+                late[w.key] = w
+            end
+            if next(waiting) then TriggerEvent('fn_bridge/client/silent') end
+            cb(nil)
+        end)
+        if again then return end
+        local function answer(res)
+            if w.done then return end
+            w.done, w.res = true, res
+            local give = w.cb
+            w.cb = nil
+            if give then return give(res) end
+            if not w.key or late[w.key] ~= w then return end
+            local function drop() if late[w.key] == w then late[w.key] = nil end end
+            if refused(res) then return drop() end
+            SetTimeout(60000, drop)
+        end
+        local ok, err = xpcall(fn, debug.traceback, data, answer)
+        if ok then return end
+        answer(nil)
+        error(err, 0)
+    end)
+end

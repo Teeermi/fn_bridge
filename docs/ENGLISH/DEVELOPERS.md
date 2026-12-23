@@ -41,6 +41,21 @@ that loads ten things at once then hangs until the timeout. With this file it do
 still go through ox_lib. Server to client callbacks are unchanged. Your server answers at most 120 calls per player
 per second.
 
+The same file watches your `RegisterNUICallback` handlers. If one gives no answer for 10 seconds, the page gets `null`,
+so a button never stays locked. When a call to the server was still waiting, fn_bridge also sends one short notification.
+An open window can cover it, so show your own text in the page too. The same request sent again while the window is open
+waits for the first one, so it does not pay twice. A handler that throws an error answers `null` at once, and the error
+still shows in the console. Your page has to accept `null` as "it did not work".
+
+The third argument sets another limit in milliseconds, and `false` turns it off:
+
+```lua
+RegisterNUICallback('photo', takePhoto, 120000)
+RegisterNUICallback('pick', pickSpot, false)
+```
+
+`fn_bridge_nui_limit '20000'` in fxmanifest.lua changes the limit for the whole script, and `'0'` turns it off.
+
 ## Settings for your script
 
 fn_bridge has no config file. What a server owner might change about how fn_bridge works for **your** script goes into your own config as `Config.Bridge` (keys in [_INSTALL.md](_INSTALL.md#per-script-configbridge)). `import.lua` hands it to fn_bridge a tick after your resource loads, so you write nothing for it. To pass it earlier, or to change it at runtime:

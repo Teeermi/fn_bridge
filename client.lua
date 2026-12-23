@@ -93,11 +93,12 @@ Finish = function()
     FN_BRIDGE.HOUSING = FN_BRIDGE.UnavailableNamespace('HOUSING', 'server side only', { 'Running', 'List', 'IsLocked', 'SetLocked', 'ForSale', 'Starters', 'Resume', 'Prepare', 'Giver', 'Give' })
     FN_BRIDGE.CHARACTERS = FN_CHARACTERS or FN_BRIDGE.UnavailableNamespace('CHARACTERS', 'no framework adapter loaded', FN_BRIDGE.CharactersContract.client)
     FN_BRIDGE.APPEARANCE = FN_APPEARANCE
+    FN_BRIDGE.PHOTOS = FN_PHOTOS
     for namespace, keys in pairs(FN_BRIDGE.ServerOnly) do FN_BRIDGE[namespace] = FN_BRIDGE.UnavailableNamespace(namespace, 'server side only', keys) end
     FN_BRIDGE.INTERACT = FN_INTERACT
     for _, key in ipairs({ 'Has', 'Do', 'Is' }) do FN_INTERACT[key] = FN_BRIDGE.UnsupportedFunction('INTERACT', key, 'server side only') end
 
-    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'NOTIFY', 'PROGRESS', 'TARGET', 'HELPER', 'PICKER', 'KEYS', 'DEATH', 'VOICE', 'PREFS', 'CHARACTERS', 'APPEARANCE', 'INTERACT', 'RADIAL', 'HUD', 'EMOTE', 'GAME' }) do
+    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'NOTIFY', 'PROGRESS', 'TARGET', 'HELPER', 'PICKER', 'KEYS', 'DEATH', 'VOICE', 'PREFS', 'CHARACTERS', 'APPEARANCE', 'INTERACT', 'RADIAL', 'HUD', 'EMOTE', 'GAME', 'PHOTOS' }) do
         FN_BRIDGE.Overridable(namespace, FN_BRIDGE[namespace])
     end
     FN_BRIDGE.Hookable(FN_BRIDGE.FRAMEWORK, 'GetNeeds', 'needs')

@@ -19,9 +19,12 @@
   const fit = () => { u = Math.min(innerWidth / 1920, innerHeight / 1080) || 1; document.documentElement.style.setProperty('--side-u', u) }
   const place = () => {
     for (const w of others.keys()) if (w.closed) others.delete(w)
-    let y = 0
-    for (const p of [own(), ...others.values()].flat().sort((a, b) => a.low - b.low || a.at - b.at || (a.res < b.res ? -1 : 1))) {
-      const off = p.low && y > 0 && y + p.h > 275 * u
+    const list = [own(), ...others.values()].flat().sort((a, b) => a.low - b.low || a.at - b.at || (a.res < b.res ? -1 : 1))
+    const fits = new Set()
+    let y = 0, room = innerHeight - 262 * u
+    for (const p of [...list].reverse()) if (!p.low && (!fits.size || p.h + 10 * u <= room)) fits.add(p), room -= p.h + 10 * u
+    for (const p of list) {
+      const off = p.low ? y > 0 && y + p.h > 275 * u : !fits.has(p)
       if (p.el) move(p, y, off)
       if (!off) y += p.h + 10 * u
     }

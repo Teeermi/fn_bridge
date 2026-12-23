@@ -166,6 +166,37 @@ GAME.SpawnObject = function(model, coords, opts)
     end)
 end
 
+GAME.SpawnWeapon = function(weapon, coords, opts)
+    opts = opts or {}
+    if not Can('SpawnWeapon', 'CreateWeaponObject') then return nil end
+
+    local hash = Hash(weapon)
+    local whole = opts.body and GetWeaponComponentTypeModel(Hash(opts.body))
+
+    return Spawn('SpawnWeapon', 'CreateWeaponObject', whole or GetWeapontypeModel(hash), opts, function(model)
+        RequestWeaponAsset(hash, 31, 0)
+        if not Await(function() return HasWeaponAssetLoaded(hash) end, opts.timeout) then return nil end
+
+        local parts, models = {}, {}
+        for _, name in ipairs(opts.components or {}) do
+            local part = GetWeaponComponentTypeModel(Hash(name))
+            local ready = part == 0 or GAME.LoadModel(part, opts.timeout)
+            if ready then parts[#parts + 1] = Hash(name) end
+            if ready and part ~= 0 then models[#models + 1] = part end
+        end
+
+        local object = CreateWeaponObject(hash, 50, coords.x, coords.y, coords.z, true, 1.0, whole and model or 0)
+        if object and object ~= 0 then
+            for _, part in ipairs(parts) do GiveWeaponComponentToWeaponObject(object, part) end
+            SetWeaponObjectTintIndex(object, opts.tint or 0)
+        end
+        for _, part in ipairs(models) do SetModelAsNoLongerNeeded(part) end
+        RemoveWeaponAsset(hash)
+
+        return object
+    end)
+end
+
 GAME.SpawnVehicle = function(model, coords, opts)
     opts = opts or {}
 
@@ -266,6 +297,48 @@ GAME.ResetClothing = function(ped)
     if Can('ResetClothing', 'SetPedDefaultComponentVariation') then SetPedDefaultComponentVariation(ped) end
 end
 
+GAME.GetClothingCollections = function(ped)
+    local out = {}
+    if not Can('GetClothingCollections', 'GetPedCollectionsCount') then return out end
+    for i = 0, GetPedCollectionsCount(ped) - 1 do out[#out + 1] = GetPedCollectionName(ped, i) or '' end
+
+    return out
+end
+
+GAME.CountClothing = function(ped, kind, slot, collection, number)
+    local native = ('GetNumberOfPedCollection%s%sVariations'):format(kind == 'prop' and 'Prop' or '', number and 'Texture' or 'Drawable')
+    if not Can('CountClothing', native) then return 0 end
+    if number then return _G[native](ped, slot, collection, number) end
+
+    return _G[native](ped, slot, collection)
+end
+
+GAME.ClothingNumber = function(ped, kind, slot, collection, number)
+    local native = kind == 'prop' and 'GetPedPropGlobalIndexFromCollection' or 'GetPedDrawableGlobalIndexFromCollection'
+    if not Can('ClothingNumber', native) then return nil end
+    local all = _G[native](ped, slot, collection, number)
+
+    return all and all >= 0 and all or nil
+end
+
+GAME.WearClothing = function(ped, kind, slot, collection, number, texture)
+    if kind == 'prop' then
+        if not Can('WearClothing', 'SetPedCollectionPropIndex') then return false end
+        SetPedCollectionPreloadPropData(ped, slot, collection, number, texture or 0)
+        Await(function() return HasPedPreloadPropDataFinished(ped) end, 1500)
+        SetPedCollectionPropIndex(ped, slot, collection, number, texture or 0, true)
+        ReleasePedPreloadPropData(ped)
+    else
+        if not Can('WearClothing', 'SetPedCollectionComponentVariation') then return false end
+        SetPedCollectionPreloadVariationData(ped, slot, collection, number, texture or 0)
+        Await(function() return HasPedPreloadVariationDataFinished(ped) end, 1500)
+        SetPedCollectionComponentVariation(ped, slot, collection, number, texture or 0, 0)
+        ReleasePedPreloadVariationData(ped)
+    end
+
+    return true
+end
+
 GAME.RandomClothing = function(ped, props)
     SetPedRandomComponentVariation(ped, 0)
     if props then SetPedRandomProps(ped) end
@@ -326,6 +399,22 @@ end
 
 GAME.IsSwimming = function(ped)
     return IsPedSwimming(ped) and true or false
+end
+
+GAME.SetWeaponTint = function(ped, weapon, tint)
+    if Can('SetWeaponTint', 'SetPedWeaponTintIndex') then SetPedWeaponTintIndex(ped, Hash(weapon), tint or 0) end
+end
+
+GAME.WeaponTakesComponent = function(weapon, component)
+    return Can('WeaponTakesComponent', 'DoesWeaponTakeWeaponComponent') and DoesWeaponTakeWeaponComponent(Hash(weapon), Hash(component)) and true or false
+end
+
+GAME.SetWeaponComponent = function(ped, weapon, component, on)
+    if on == false then
+        if Can('SetWeaponComponent', 'RemoveWeaponComponentFromPed') then RemoveWeaponComponentFromPed(ped, Hash(weapon), Hash(component)) end
+    elseif Can('SetWeaponComponent', 'GiveWeaponComponentToPed') then
+        GiveWeaponComponentToPed(ped, Hash(weapon), Hash(component))
+    end
 end
 
 GAME.ClearTasks = function(ped, immediately)

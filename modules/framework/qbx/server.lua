@@ -156,7 +156,7 @@ local function BuildPlayerData(playerId, player)
             if onDuty ~= nil then player.Functions.SetJobDuty(onDuty and true or false) end
         end,
         addAccountMoney = function(accountName, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             local moneyType = FN_FRAMEWORK.ResolveAccount(accountName)
             if not moneyType then return false end
@@ -164,7 +164,7 @@ local function BuildPlayerData(playerId, player)
             return player.Functions.AddMoney(moneyType, amount, 'fn_bridge') and true or false
         end,
         removeAccountMoney = function(accountName, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             local moneyType = FN_FRAMEWORK.ResolveAccount(accountName)
             if not moneyType then return false end

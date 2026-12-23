@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.40'
+version '1.7.41'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -37,6 +37,8 @@ client_scripts {
     'modules/keys/client.lua',
     'modules/voice/client.lua',
     'modules/media/client.lua',
+    'modules/photos/shared.lua',
+    'modules/photos/client.lua',
     'modules/appearance/client.lua',
     'modules/jail/client.lua',
     'modules/interact/client.lua',
@@ -85,6 +87,8 @@ server_scripts {
     'modules/death/server.lua',
     'modules/media/server.lua',
     'modules/http/server.lua',
+    'modules/photos/shared.lua',
+    'modules/photos/server.lua',
     'modules/housing/server.lua',
     'modules/voice/server.lua',
     'modules/weather/server.lua',
@@ -102,6 +106,7 @@ server_scripts {
     'modules/media/spool.js',
     'modules/companion/crypto.js',
     'modules/files/server.js',
+    'modules/photos/store.js',
     'modules/companion/server.lua',
     'modules/discord/server.lua',
     'modules/setup/server.lua',
@@ -135,5 +140,8 @@ server_scripts {
 files {
     'import.lua',
     'callback.lua',
+    'studio.lua',
     'web/side.js',
+    'web/studio.js',
+    'web/map/*.pack',
 }

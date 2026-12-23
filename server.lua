@@ -135,6 +135,7 @@ Finish = function()
     FN_BRIDGE.STAFF = FN_STAFF
     FN_BRIDGE.DOORS = FN_DOORS
     FN_BRIDGE.APPEARANCE = FN_APPEARANCE
+    FN_BRIDGE.PHOTOS = FN_PHOTOS
     FN_BRIDGE.INTERACT = FN_INTERACT
     FN_BRIDGE.PREFS = FN_BRIDGE.UnavailableNamespace('PREFS', 'client side only', { 'Keys', 'Get', 'All', 'Set', 'GetChar', 'SetChar' })
     FN_BRIDGE.RADIAL = FN_BRIDGE.UnavailableNamespace('RADIAL', 'client side only', { 'Add', 'Remove' })
@@ -146,7 +147,7 @@ Finish = function()
     FN_BRIDGE.SOCIETY = Resolve('SOCIETY', FN_SOCIETY, FN_BRIDGE.SocietyContract, FN_BRIDGE.societyName or '_default')
 
     FN_FRAMEWORK.GetItemList = FN_FRAMEWORK.GetItemList or function() return {} end
-    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'VEHICLES', 'NOTIFY', 'HELPER', 'KEYS', 'CHARACTERS', 'DISPATCH', 'PHONE', 'MEDIA', 'HTTP', 'DEATH', 'HOUSING', 'SOCIETY', 'VOICE', 'WEATHER', 'JAIL', 'BILLING', 'COINS', 'CRIME', 'STAFF', 'DOORS', 'APPEARANCE', 'INTERACT', 'GAME' }) do
+    for _, namespace in ipairs({ 'FRAMEWORK', 'INVENTORY', 'VEHICLES', 'NOTIFY', 'HELPER', 'KEYS', 'CHARACTERS', 'DISPATCH', 'PHONE', 'MEDIA', 'HTTP', 'DEATH', 'HOUSING', 'SOCIETY', 'VOICE', 'WEATHER', 'JAIL', 'BILLING', 'COINS', 'CRIME', 'STAFF', 'DOORS', 'APPEARANCE', 'INTERACT', 'GAME', 'PHOTOS' }) do
         FN_BRIDGE.Overridable(namespace, FN_BRIDGE[namespace])
     end
     GuardInventory(FN_BRIDGE.INVENTORY)

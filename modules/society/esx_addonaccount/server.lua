@@ -18,7 +18,7 @@ local Raw = {
         end) or 0
     end,
     AddMoney = function(accountName, amount)
-        if type(amount) ~= 'number' or amount <= 0 then return false end
+        if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
         return WithAccount(accountName, function(account)
             if not account then return false end
@@ -29,7 +29,7 @@ local Raw = {
         end) or false
     end,
     RemoveMoney = function(accountName, amount)
-        if type(amount) ~= 'number' or amount <= 0 then return false end
+        if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
         return WithAccount(accountName, function(account)
             if not account or account.money < amount then return false end

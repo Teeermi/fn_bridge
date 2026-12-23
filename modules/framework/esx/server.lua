@@ -146,17 +146,18 @@ end
 
 local function BuildPlayerData(playerId, xPlayer)
     local firstName, lastName = Names(xPlayer)
+    local job = xPlayer.job or {}
 
     return {
         source = playerId,
         identifier = xPlayer.identifier,
         group = xPlayer.group,
         job = {
-            name = xPlayer?.job?.name or 'unemployed',
-            label = xPlayer?.job?.label or 'Unemployed',
-            grade = xPlayer?.job?.grade or 0,
-            grade_name = xPlayer?.job?.grade_name or 'unemployed',
-            grade_label = xPlayer?.job?.grade_label or 'Unemployed',
+            name = job.name or 'unemployed',
+            label = job.label or 'Unemployed',
+            grade = job.grade or 0,
+            grade_name = job.grade_name or 'unemployed',
+            grade_label = job.grade_label or 'Unemployed',
         },
         char = {
             firstName = firstName,
@@ -177,12 +178,12 @@ local function BuildPlayerData(playerId, xPlayer)
             Call(xPlayer, 'setJob', jobName, jobGrade, onDuty)
         end,
         addAccountMoney = function(accountName, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             return select(2, Call(xPlayer, 'addAccountMoney', FN_FRAMEWORK.ResolveAccount(accountName), amount))
         end,
         removeAccountMoney = function(accountName, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             return select(2, Call(xPlayer, 'removeAccountMoney', FN_FRAMEWORK.ResolveAccount(accountName), amount))
         end,
@@ -404,7 +405,7 @@ end
 
 FN_FRAMEWORK.CheckJobDuty = function(playerId)
     local xPlayer = XPlayer(playerId)
-    if not xPlayer?.job then return false end
+    if not (xPlayer and xPlayer.job) then return false end
     if xPlayer.job.onDuty == nil then return true end
 
     return xPlayer.job.onDuty and true or false
@@ -414,7 +415,7 @@ FN_FRAMEWORK.SetJobDuty = function(playerId, dutyStatus)
     if type(dutyStatus) ~= 'boolean' then return false end
 
     local xPlayer = XPlayer(playerId)
-    if not xPlayer?.job then return false end
+    if not (xPlayer and xPlayer.job) then return false end
 
     Call(xPlayer, 'setJob', xPlayer.job.name, xPlayer.job.grade, dutyStatus)
 

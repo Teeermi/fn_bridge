@@ -467,9 +467,9 @@ FN_BRIDGE.TargetContract = {
 FN_BRIDGE.GameContract = {
     client = {
         'Map', 'LoadModel', 'IsModelLoaded', 'ReleaseModel', 'ModelExists', 'GetModelSize',
-        'SpawnPed', 'SpawnObject', 'SpawnVehicle', 'ClonePed', 'DeleteEntity', 'SetEntity', 'AttachEntity', 'DetachEntity', 'GetBoneCoords',
-        'GetClothing', 'GetComponent', 'SetComponent', 'GetProp', 'SetProp', 'ClearProps', 'ResetClothing', 'RandomClothing',
-        'PlayScenario', 'IsInScenario', 'LoadAnimDict', 'IsAnimDictLoaded', 'ReleaseAnimDict', 'PlayAnim', 'StopAnim', 'IsPlayingAnim', 'IsFighting', 'IsSwimming', 'ClearTasks',
+        'SpawnPed', 'SpawnObject', 'SpawnWeapon', 'SpawnVehicle', 'ClonePed', 'DeleteEntity', 'SetEntity', 'AttachEntity', 'DetachEntity', 'GetBoneCoords',
+        'GetClothing', 'GetComponent', 'SetComponent', 'GetProp', 'SetProp', 'ClearProps', 'ResetClothing', 'RandomClothing', 'GetClothingCollections', 'CountClothing', 'ClothingNumber', 'WearClothing',
+        'PlayScenario', 'IsInScenario', 'LoadAnimDict', 'IsAnimDictLoaded', 'ReleaseAnimDict', 'PlayAnim', 'StopAnim', 'IsPlayingAnim', 'IsFighting', 'IsSwimming', 'SetWeaponTint', 'WeaponTakesComponent', 'SetWeaponComponent', 'ClearTasks',
         'LoadClipSet', 'ReleaseClipSet', 'SetWalkStyle',
         'CreateCamera', 'SetCamera', 'InterpolateCamera', 'RenderCameras', 'DestroyCamera', 'ShakeCamera', 'SetFocus', 'LoadCollision',
         'BlurIn', 'BlurOut', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',

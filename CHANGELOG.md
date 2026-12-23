@@ -1,5 +1,32 @@
 # fn_bridge changelog
 
+## 1.7.41 (2026-12-23)
+
+Before you update
+- Update fn_admin, fn_appearance, fn_bw, fn_chopshop, fn_crafting, fn_inventory, fn_mdt, fn_multichar, fn_pausemenu, fn_phone and fn_quests at the same time. In their older versions a photo or a spot that takes longer than 10 seconds ends without a result.
+
+Added
+- web/map has the game map for fivenuts scripts in three color sets. Scripts load it from the bridge and no longer ship their own copy.
+- PHOTOS gives one address for photos of cars, weapons, weapon skins and clothes. PHOTOS.Vehicle(model) returns your photo, or the picture from docs.fivem.net when there is none. PHOTOS.Url, Frames, List and Template cover the rest and work on both sides.
+- Put photos in the new folder fn_bridge/photos, for example photos/vehicles/sultan.webp. Players download a photo when a screen shows it, so joining takes no longer than before. The bridge needs an https address: web_baseUrl, or convar fn_bridge:photos with your own hosting. Keep the photos folder when you update fn_bridge.
+- New library studio.lua takes photos in the game for your own admin tools. It cuts out the background and takes a photo only from an admin who has the studio open. fn_inventory 1.2.0 uses it. The section FN_STUDIO in API.md shows how.
+- GAME.SetWeaponTint(ped, weapon, tint), GAME.WeaponTakesComponent(weapon, component) and GAME.SetWeaponComponent(ped, weapon, component, on) on the client, for weapon colours, attachments and skins. fn_inventory 1.2.0 uses them.
+- GAME.SpawnWeapon(weapon, coords, opts) on the client makes a gun as an object with its attachments, colour and skin. fn_inventory 1.2.0 uses it for guns on the back.
+- GAME.GetClothingCollections, GAME.CountClothing, GAME.ClothingNumber and GAME.WearClothing on the client read and put on clothes by their pack, so the numbers stay the same when you add another clothing pack. fn_appearance 1.2.0 uses them.
+- PHOTOS.Kept(part) on the server lists the clothes photos that are already saved for one part, also without an https address.
+- RegisterNUICallback takes a third argument in scripts that load callback.lua: how many milliseconds the page waits for the answer. false turns the limit off, and fn_bridge_nui_limit in fxmanifest.lua changes it for the whole script. The default is 10000.
+
+Changed
+- Server callbacks no longer get NaN, infinity or tables nested deeper than 20 levels from a player. These values arrive as nil and the other arguments keep their places.
+
+Fixed
+- Panels in the right-side column could run off the bottom of the screen when many were open. Now the oldest ones hide until there is room again.
+- Player money on ESX, QBCore and Qbox and society money refuse NaN and infinity as an amount.
+- On ox_core the member list caps the offset at 100000, as on the other frameworks.
+- A callback that the server never answers now ends on the client after ox:callbackTimeout and returns nothing. The code waiting for it used to stop there, so a window could wait forever.
+- A window no longer stays locked when the server does not answer or the script fails. After 10 seconds the page gets an empty answer and one short notification appears. An open window can cover the notification. The same click again waits for the first request, so it does not pay twice.
+- Languages with a region in the code, such as pt-BR, work on Linux. The texts were in English there.
+
 ## 1.7.40 (2026-12-22)
 
 Added

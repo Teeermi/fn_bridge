@@ -17,13 +17,13 @@ FN_SOCIETY.GetMoney = function(societyName)
 end
 
 FN_SOCIETY.AddMoney = function(societyName, amount)
-    if type(amount) ~= 'number' or amount <= 0 then return false end
+    if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
     return SafeExport('addAccountMoney', societyName, amount, 'fn_bridge') and true or false
 end
 
 FN_SOCIETY.RemoveMoney = function(societyName, amount)
-    if type(amount) ~= 'number' or amount <= 0 then return false end
+    if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
     return SafeExport('removeAccountMoney', societyName, amount, 'fn_bridge') and true or false
 end

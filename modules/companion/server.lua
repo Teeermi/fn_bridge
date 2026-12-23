@@ -548,6 +548,7 @@ local function reply(res, code, body)
 end
 
 SetHttpHandler(function(req, res)
+    if FN_PHOTOS.Serve(req, res) then return end
     if not C.on then return reply(res, 404, { code = 'off' }) end
     local function go(body)
         CreateThread(function()

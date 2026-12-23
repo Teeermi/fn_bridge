@@ -33,12 +33,12 @@ local function Ops(get, add, remove)
             return tonumber(SafeExport(get, name)) or 0
         end,
         AddMoney = function(name, amount)
-            if type(amount) ~= 'number' or amount <= 0 then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) then return false end
 
             return SafeExport(add, name, amount) and true or false
         end,
         RemoveMoney = function(name, amount)
-            if type(amount) ~= 'number' or amount <= 0 or tonumber(SafeExport(get, name) or 0) < amount then return false end
+            if type(amount) ~= 'number' or not (amount > 0 and amount < math.huge) or tonumber(SafeExport(get, name) or 0) < amount then return false end
 
             return SafeExport(remove, name, amount) and true or false
         end,

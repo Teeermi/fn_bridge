@@ -900,7 +900,11 @@ local function LoadLocales(bridge)
     local language = tostring(own and own.language or (bridge.HELPER and bridge.HELPER.GetLanguage()) or 'en'):lower()
     bridge.LOCALES, bridge.LOCALE_KEYS = {}, {}
 
-    for _, code in ipairs(language == 'en' and { 'en' } or { language, 'en' }) do
+    local codes = { language }
+    if language:find('-', 1, true) then codes[2] = language:gsub('%-%l+$', string.upper) end
+    if language ~= 'en' then codes[#codes + 1] = 'en' end
+
+    for _, code in ipairs(codes) do
         local raw = LoadResourceFile(resourceName, 'locales/'..code..'.json')
         if raw then
             local ok, value = pcall(json.decode, raw)

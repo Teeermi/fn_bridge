@@ -16,7 +16,7 @@ Download the newest release from https://github.com/Teeermi/fn_bridge/releases/l
 
 Import `sql/install.sql` from the `fn_bridge` folder into your server's database (HeidiSQL, phpMyAdmin or `mysql < sql/install.sql`). It creates the `fn_logs` table for logs, the `fn_society` table for job and gang money on servers without a society resource, and the `fn_vehicle_holds` table for cars that cannot be sold yet. Running it twice is safe.
 
-fn_bridge has no config file. To update, replace the whole folder: nothing you set lives in it.
+fn_bridge has no config file. To update, replace the whole folder and move `photos` over from the old one if you have it: nothing else you set lives in it.
 
 ## 3. Start order
 
@@ -87,6 +87,7 @@ setr fn_bridge:inventory "ox_inventory"
 | `fn_bridge:police` | `police,sheriff,lspd,bcso,usms,...` | Jobs scripts treat as police, for example who can open a police lookup. QBCore and QBox jobs with `type = 'leo'` count without being listed. `none` leaves only those |
 | `fn_bridge:ems` | `ambulance,ems,lsfd,...` | Same for medics. QBCore and QBox jobs with `type = 'ems'` count on their own |
 | `fn_bridge:mechanic` | `mechanic,mechanik,bennys,lscustoms,...` | Same for mechanics, for example who can drive a customer's car without setting off the fn_phone car alarm. QBCore and QBox jobs with `type = 'mechanic'` count on their own |
+| `fn_bridge:photos` | from `web_baseUrl` | https address of the photos, see [Photos](#photos) |
 | `fn_bridge:debug` | `false` | Shows what was detected and draws target zones |
 | `fn_bridge:tunnel` | `off` | `on` when web pages of fivenuts scripts go through a Cloudflare Tunnel or a proxy on this machine, see [PROTECTION.md](PROTECTION.md) |
 
@@ -120,6 +121,29 @@ set fn_bridge:upload_token "your-fivedock-token"
 Use `set`, never `setr`: `setr` sends the value to every player. A token in a script's own server config wins over this one. With a token, deleting a photo in a script also deletes the file on fivedock.
 
 **If you run more than one** supported resource of the same kind, the first one in the [supported list](readme.md) wins. For frameworks, QBox is checked before QBCore, since QBox servers often keep a qb-core compatibility resource around.
+
+### Photos
+
+Scripts show photos of cars, weapons, weapon skins and clothes. Cars from the game have pictures on docs.fivem.net, everything else needs yours. Put them in `fn_bridge/photos` as webp with names in lower case, then restart fn_bridge:
+
+```
+fn_bridge/photos/vehicles/sultan.webp            car, 960x540
+fn_bridge/photos/vehicles/sultan/00.webp         a turn of 24 frames, 00 to 23, 640x360
+fn_bridge/photos/weapons/weapon_pistol.webp      weapon, 640x320
+fn_bridge/photos/skins/<skin>.webp               weapon skin, 640x320
+fn_bridge/photos/clothes/m/jbib/base/15_0.webp   clothes, 320x320
+```
+
+Players download a photo only when a screen shows it, so joining takes no longer. The game loads pictures only from an https address. If your server has a `web_baseUrl` (the `.users.cfx.re` address that Cfx gives every server), the bridge uses it and there is nothing to set. For your own domain or hosting:
+
+```cfg
+setr fn_bridge:photos "https://play.example.com/fn_bridge/photos"
+```
+
+- An address that ends with `/fn_bridge/photos` is this server behind your own proxy.
+- Any other address is a hosting with a copy of the folder. Copy it with `index.json`, which the bridge keeps up to date, and copy it again after adding photos.
+
+Without an address scripts show what they showed before, and the console says so when there are photos on the disk.
 
 ### Logs and bans
 
