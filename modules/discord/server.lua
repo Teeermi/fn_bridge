@@ -5,7 +5,7 @@ local D = FN_DISCORD
 local BOT = 'fivebot_bridge'
 -- Kind and the shortest gap between two DMs of that kind to one character. FiveBot keeps its own limits on top.
 -- 0 means every one is sent: a purchase, a sentence and a ban each matter on their own.
-local KINDS = { loan_due = 86400, loan_overdue = 86400, business_idle = 259200, base_raid = 1800, base_upkeep = 86400, coins_added = 0, jail_sentence = 0, ban_temp = 0, ban_perm = 0 }
+local KINDS = { loan_due = 86400, loan_overdue = 86400, business_idle = 259200, base_raid = 1800, base_upkeep = 86400, coins_added = 0, jail_sentence = 0, community_service = 0, community_service_end = 0, comeback = 86400, ban_temp = 0, ban_perm = 0 }
 local last = {}
 
 local function started(res)

@@ -515,51 +515,64 @@ FN_FRAMEWORK.GetJobMembers = function(jobName, options)
     return result
 end
 
-local function WaitOfflineSave(identifier, jobName, gradeLevel)
-    for _ = 1, 40 do
-        local row = MySQL.single.await('SELECT job FROM players WHERE citizenid = ?', {identifier})
-        local job = row and row.job and json.decode(row.job)
-        if type(job) == 'table' and job.name == jobName and type(job.grade) == 'table' and tonumber(job.grade.level) == gradeLevel then return end
-        Wait(50)
+local Groups = {
+    job = { none = 'unemployed', list = 'GetJobs', replaces = 'qbx:setjob_replaces' },
+    gang = { none = 'none', list = 'GetGangs', replaces = 'qbx:setgang_replaces' },
+}
+
+FN_FRAMEWORK.SetGroupOffline = function(kind, citizenId, name, level, leave)
+    if type(citizenId) ~= 'string' or type(name) ~= 'string' then return false end
+
+    local group = Groups[kind]
+    local shared = (CoreValue(group.list) or {})[name]
+    if not shared then return false end
+
+    local gradeLevel, grade = FindGrade(shared, level)
+    if not grade then return false end
+
+    local row = MySQL.single.await(('SELECT `%s` AS data FROM players WHERE citizenid = ?'):format(kind), {citizenId})
+    if not row then return false end
+
+    local current = row.data and json.decode(row.data)
+    current = type(current) == 'table' and current.name or group.none
+
+    local drop = leave
+    if not leave and current ~= name and GetConvar(group.replaces, 'true') == 'true' then drop = current end
+
+    local queries = {}
+    if FN_DB.HasTable('player_groups') then
+        if drop and drop ~= group.none then
+            queries[#queries + 1] = { 'DELETE FROM player_groups WHERE citizenid = ? AND type = ? AND `group` = ?', { citizenId, kind, drop } }
+        end
+        if name ~= group.none then
+            queries[#queries + 1] = { 'INSERT INTO player_groups (citizenid, type, `group`, grade) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE grade = VALUES(grade)', { citizenId, kind, name, gradeLevel } }
+        end
     end
+
+    if not leave or leave == current then
+        local data = {
+            name = name,
+            label = shared.label or name,
+            isboss = grade.isboss and true or false,
+            bankAuth = grade.bankAuth and true or false,
+            grade = { name = grade.name or tostring(gradeLevel), level = gradeLevel },
+        }
+        if kind == 'job' then
+            data.onduty = shared.defaultDuty and true or false
+            data.payment = grade.payment or 0
+            data.type = shared.type
+        end
+        queries[#queries + 1] = { ('UPDATE players SET `%s` = ? WHERE citizenid = ?'):format(kind), { json.encode(data), citizenId } }
+    end
+
+    return #queries == 0 or MySQL.transaction.await(queries) == true
 end
 
 FN_FRAMEWORK.SetJobOffline = function(identifier, jobName, jobGrade)
     if type(identifier) ~= 'string' or type(jobName) ~= 'string' then return false end
+    if CoreValue('GetPlayerByCitizenId', identifier) then return CoreValue('SetJob', identifier, jobName, tonumber(jobGrade) or 0) == true end
 
-    local sharedJob = GetSharedJobs()[jobName]
-    if not sharedJob then return false end
-
-    local gradeLevel, grade = FindGrade(sharedJob, jobGrade)
-    if not grade then return false end
-
-    local online = CoreValue('GetPlayerByCitizenId', identifier)
-    if CoreValue('SetJob', identifier, jobName, gradeLevel) then
-        if not online then WaitOfflineSave(identifier, jobName, gradeLevel) end
-
-        return true
-    end
-
-    local row = MySQL.single.await('SELECT job FROM players WHERE citizenid = ?', {identifier})
-    if not row then return false end
-
-    local currentJob = row.job and json.decode(row.job)
-
-    local job = {
-        name = jobName,
-        label = sharedJob.label or jobName,
-        payment = grade.payment or 0,
-        onduty = sharedJob.defaultDuty and true or false,
-        isboss = grade.isboss and true or false,
-        type = sharedJob.type,
-        grade = { name = grade.name or tostring(gradeLevel), level = gradeLevel },
-    }
-
-    if type(currentJob) == 'table' and currentJob.onduty ~= nil then job.onduty = currentJob.onduty end
-
-    local affected = MySQL.update.await('UPDATE players SET job = ? WHERE citizenid = ?', {json.encode(job), identifier})
-
-    return affected > 0
+    return FN_FRAMEWORK.SetGroupOffline('job', identifier, jobName, jobGrade)
 end
 
 FN_FRAMEWORK.CheckJobDuty = function(playerId)

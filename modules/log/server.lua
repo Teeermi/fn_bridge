@@ -7,6 +7,8 @@ FN_LOG = {
     FlushMs = 5000,
     QueryMs = 15000,
     PaceMs = 1000,
+    PruneMs = 600000,
+    PruneRows = 5000,
 }
 
 local Channels = {
@@ -383,6 +385,17 @@ FN_LOG.Flush = function()
     Flushing = false
 end
 
+FN_LOG.Prune = function()
+    local days = GetConvarInt('fn_bridge:logs_days', 0)
+    if days < 1 or not TableOk() then return end
+
+    while true do
+        local ok, id = Query(MySQL.scalar.await, ('SELECT `id` FROM (SELECT `id`, `created_at` FROM `fn_logs` ORDER BY `id` LIMIT 1 OFFSET %d) AS `edge` WHERE `created_at` < NOW() - INTERVAL ? DAY'):format(FN_LOG.PruneRows - 1), { days })
+        if not ok or not id or not Query(MySQL.update.await, 'DELETE FROM `fn_logs` WHERE `id` <= ?', { id }) then return end
+        Wait(FN_LOG.PaceMs)
+    end
+end
+
 local function Buffer(entry)
     if not FN_LOG.DbEnabled() then return end
 
@@ -420,6 +433,13 @@ CreateThread(function()
     while true do
         Wait(FN_LOG.FlushMs)
         FN_LOG.Flush()
+    end
+end)
+
+CreateThread(function()
+    while true do
+        Wait(FN_LOG.PruneMs)
+        FN_LOG.Prune()
     end
 end)
 

@@ -26,6 +26,19 @@ FN_HELPER.NumWithCommas = function(num)
     return tostring(math.floor(num)):reverse():gsub("(%d%d%d)","%1,"):gsub(",(%-?)$","%1"):reverse()
 end
 
+FN_HELPER.LocalDay = function(t)
+    local d = os.date('*t', t or os.time())
+
+    return os.time({ year = d.year, month = d.month, day = d.day, hour = 13 }) // 86400
+end
+
+FN_HELPER.IsoWeek = function(t, utc)
+    local d = os.date(utc and '!*t' or '*t', t or os.time())
+    local thursday = os.date('*t', os.time({ year = d.year, month = d.month, day = d.day - (d.wday + 5) % 7 + 3, hour = 12 }))
+
+    return ('%d-W%02d'):format(thursday.year, (thursday.yday - 1) // 7 + 1)
+end
+
 FN_HELPER.SafeCall = function(func, ...)
     local status, result = pcall(func, ...)
     if not status then

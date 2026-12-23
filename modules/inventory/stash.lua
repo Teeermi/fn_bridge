@@ -196,6 +196,8 @@ local function Augment(I)
     end
 
     I.RegisterUsable = function(itemName, predicate, onUse)
+        -- (itemName, handler) too: three scripts left the middle argument out and their items did nothing.
+        if onUse == nil and FN_BRIDGE.Callable(predicate) then predicate, onUse = '', predicate end
         local handler = type(predicate) == 'string' and onUse
         if handler then predicate, onUse = nil, nil end
         if type(itemName) ~= 'string' or itemName == '' then return false end

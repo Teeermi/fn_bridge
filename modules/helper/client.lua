@@ -110,6 +110,12 @@ local function KeyLike(s)
     return s == '' or KeyNames[s] == true or s:match('^%w$') ~= nil or s:match('^F%d%d?$') ~= nil or s:match('^NUMPAD%d$') ~= nil
 end
 
+local descriptions = {}
+FN_HELPER.NameKey = function(command, description)
+    if type(command) == 'string' and type(description) == 'string' then descriptions[command] = description end
+end
+FN_HELPER.KeyNames = function() return descriptions end
+
 local function KeyCommand(resource, name) return '+' .. resource:gsub('[^%w_%-]', '_') .. '_' .. name end
 
 FN_HELPER.RegisterKey = function(name, description, defaultKey, onPress, onRelease)
@@ -140,6 +146,7 @@ FN_HELPER.RegisterKey = function(name, description, defaultKey, onPress, onRelea
     RegisterCommand(command, function() Run('press') end, false)
     RegisterCommand('-' .. command:sub(2), function() Run('release') end, false)
     RegisterKeyMapping(command, description, 'keyboard', defaultKey)
+    FN_HELPER.NameKey(command, description)
 
     CreateThread(function()
         Wait(500)
@@ -152,10 +159,9 @@ end
 
 FN_HELPER.KeyLabel = function(name)
     if type(name) ~= 'string' or name == '' then return nil end
-    local button = GetControlInstructionalButton(0, joaat(KeyCommand(GetInvokingResource() or Config.ResourceName, name)) | 0x80000000, true)
-    if type(button) == 'string' and button:match('^t_.') then return button:sub(3) end
+    local label = FN_BRIDGE.GAME.GetControlLabel(joaat(KeyCommand(GetInvokingResource() or Config.ResourceName, name)) | 0x80000000)
 
-    return nil
+    return type(label) == 'string' and label:match('^t_(.+)$') or nil
 end
 
 FN_HELPER.IsCuffed = function()

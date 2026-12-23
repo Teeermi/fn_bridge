@@ -35,15 +35,15 @@ L.Award = function(playerId, tier, reason)
     return ok and granted or 0, ok and code or nil
 end
 
-L.AwardShared = function(players, tier, reason)
+L.AwardShared = function(players, tier, reason, part)
     if type(players) ~= 'table' then return false, 'bad_args' end
     local resource = GetInvokingResource() or FN_BRIDGE.resourceName
     local started = GetResourceState(Script) == 'started'
     local hook = not started and Hook(resource, 'AwardShared')
     if started or hook then
         local ok, given, code = pcall(function()
-            if hook then return hook(players, tier, reason, resource) end
-            return exports[Script]:AwardShared(players, tier, reason, resource)
+            if hook then return hook(players, tier, reason, resource, part) end
+            return exports[Script]:AwardShared(players, tier, reason, resource, part)
         end)
         if ok then return given, code end
         if hook or not tostring(given):find('No such export', 1, true) then return false, 'failed' end

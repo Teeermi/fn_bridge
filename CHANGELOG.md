@@ -1,5 +1,24 @@
 # fn_bridge changelog
 
+## 1.7.40 (2026-12-22)
+
+Added
+- VEHICLES.IsHeld(plate) returns a second value with the reason: new for a car under VEHICLES.Hold, washer for a car with a portable washer from fn_crime 1.13.0 on its bed. The first value is still the minutes left. For a washer it is 1, so scripts that read only the first value refuse the car too.
+- DISCORD.Notify has three new kinds: community_service with the actions left in amount, community_service_end, and comeback with the coins that wait for a returning player in amount. fn_jail 1.8.0 sends the first two, fn_itemshop 1.15.1 the third.
+- GAME.IsFighting(ped) and GAME.IsSwimming(ped) on the client. IsFighting is true with any weapon in hand and in a fist fight.
+- HELPER.LocalDay(time) on the server gives the number of the calendar day in the server's time zone. Scripts use it for daily limits and streaks, so they change at midnight and not at midnight UTC.
+- HELPER.IsoWeek(time, utc) on the server gives the ISO week, for example 2026-W53. It also works on Windows, where os.date gives an error for the week number.
+- HELPER.KeyNames() on the client returns the description of every key that a script using the bridge registered, by command name. The key list in fn_pausemenu 1.12.0 shows them.
+- LEVELING.AwardShared has a new last argument, part. true means one stop of a longer job: it pays the EXP and does not count towards the goal of the day in fn_leveling 1.4.2.
+- web/side.js keeps panels of different scripts on the right side of the screen in one column, so they never cover each other. A page loads it from the bridge and marks its panel with data-side. The section Right-side panels in API.md shows how.
+- Convar fn_bridge:logs_days sets how many days of rows stay in fn_logs. Older rows are deleted every 10 minutes, 5000 at a time with a pause between batches. The default 0 keeps everything, as before. A server with 300 players writes about 2.9 million rows in 90 days.
+
+Fixed
+- HELPER.KeyLabel and GAME.GetControlLabel name Space, Shift, Ctrl, Alt, Tab, Enter, Caps Lock, the arrows and the mouse buttons. They used to give codes such as b_2000, or nothing.
+- GAME.IsPlayingAnim, ModelExists, IsModelLoaded, IsInScenario and IsAnimDictLoaded return true also when the game answers 1 instead of true.
+- INVENTORY.RegisterUsable(itemName, handler) works without the middle argument. It used to return false and the item did nothing. In fn_buffs that was the poison vial and the blood test, in fn_hangout the board and the skates.
+- On Qbox, changing the job or gang of a character who is not on the server could undo a licence or a bank change made right after it, and could bring back a character deleted right after. The bridge now writes only the job or gang, and the change is in the database before the call returns.
+
 ## 1.7.39 (2026-12-22)
 
 Added

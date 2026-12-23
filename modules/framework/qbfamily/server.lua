@@ -162,14 +162,14 @@ local function OnlineTarget(target)
 end
 
 FN_FRAMEWORK.SetJob = function(target, jobName, grade)
-    if not IsQbx then target = OnlineTarget(target) end
+    target = OnlineTarget(target)
     grade = math.floor(tonumber(grade) or 0)
     if type(jobName) ~= 'string' or not JobExists(jobName, grade) then return false end
 
-    if IsQbx then
+    if IsQbx and type(target) == 'number' then
         local ok, result = pcall(function() return exports.qbx_core:SetJob(target, jobName, grade) end)
-        if ok and result ~= false then return true end
-        if type(target) == 'number' then return false end
+
+        return ok and result ~= false
     elseif type(target) == 'number' then
         local player = Raw(target)
 
@@ -182,6 +182,10 @@ end
 FN_FRAMEWORK.RemoveJob = function(target, jobName)
     if IsQbx then
         local citizenId = type(target) == 'number' and FN_FRAMEWORK.GetIdentifier(target) or target
+        if type(OnlineTarget(citizenId)) ~= 'number' then
+            return jobName ~= 'unemployed' and FN_FRAMEWORK.SetGroupOffline('job', citizenId, 'unemployed', 0, jobName)
+        end
+
         local ok, result = pcall(function() return exports.qbx_core:RemovePlayerFromJob(citizenId, jobName) end)
 
         return ok and result ~= false

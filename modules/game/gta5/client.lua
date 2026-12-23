@@ -63,7 +63,7 @@ GAME.Map = function()
 end
 
 GAME.ModelExists = function(model)
-    return IsModelInCdimage(Hash(model)) == true
+    return IsModelInCdimage(Hash(model)) and true or false
 end
 
 GAME.LoadModel = function(model, timeout)
@@ -77,7 +77,7 @@ GAME.LoadModel = function(model, timeout)
 end
 
 GAME.IsModelLoaded = function(model)
-    return HasModelLoaded(Hash(model)) == true
+    return HasModelLoaded(Hash(model)) and true or false
 end
 
 GAME.ReleaseModel = function(model)
@@ -285,7 +285,7 @@ GAME.PlayScenario = function(ped, name, opts)
 end
 
 GAME.IsInScenario = function(ped)
-    return IsPedUsingAnyScenario(ped) == true
+    return IsPedUsingAnyScenario(ped) and true or false
 end
 
 GAME.LoadAnimDict = function(dict, timeout)
@@ -295,7 +295,7 @@ GAME.LoadAnimDict = function(dict, timeout)
 end
 
 GAME.IsAnimDictLoaded = function(dict)
-    return HasAnimDictLoaded(dict) == true
+    return HasAnimDictLoaded(dict) and true or false
 end
 
 GAME.ReleaseAnimDict = function(dict)
@@ -317,7 +317,15 @@ GAME.StopAnim = function(ped, dict, name, blendOut)
 end
 
 GAME.IsPlayingAnim = function(ped, dict, name, flag)
-    return IsEntityPlayingAnim(ped, dict, name, flag or 3) == true
+    return IsEntityPlayingAnim(ped, dict, name, flag or 3) and true or false
+end
+
+GAME.IsFighting = function(ped)
+    return (IsPedArmed(ped, 7) or IsPedInMeleeCombat(ped)) and true or false
+end
+
+GAME.IsSwimming = function(ped)
+    return IsPedSwimming(ped) and true or false
 end
 
 GAME.ClearTasks = function(ped, immediately)
@@ -600,10 +608,19 @@ GAME.DisableControls = function(controls, group)
     for _, control in ipairs(controls) do DisableControlAction(group or 0, control, true) end
 end
 
+-- the game names letters and F keys itself (t_E) and gives the rest as a number
+local Buttons = {
+    b_100 = 't_LMB', b_101 = 't_RMB', b_102 = 't_MMB', b_194 = 't_↑', b_195 = 't_↓', b_196 = 't_←', b_197 = 't_→',
+    b_1000 = 't_Shift', b_1001 = 't_Shift', b_1002 = 't_Tab', b_1003 = 't_Enter', b_1004 = 't_Backspace', b_1008 = 't_Home', b_1009 = 't_PgUp',
+    b_1010 = 't_PgDn', b_1012 = 't_Caps', b_1013 = 't_Ctrl', b_1014 = 't_Ctrl', b_1015 = 't_Alt', b_2000 = 't_Space',
+}
+
 GAME.GetControlLabel = function(control, group)
     if not Can('GetControlLabel', 'GetControlInstructionalButton') then return nil end
 
-    return GetControlInstructionalButton(group or 0, control, true)
+    local label = GetControlInstructionalButton(group or 0, control, true)
+
+    return Buttons[label] or label
 end
 
 GAME.SetClock = function(hour, minute, second)

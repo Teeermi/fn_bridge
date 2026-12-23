@@ -469,7 +469,7 @@ FN_BRIDGE.GameContract = {
         'Map', 'LoadModel', 'IsModelLoaded', 'ReleaseModel', 'ModelExists', 'GetModelSize',
         'SpawnPed', 'SpawnObject', 'SpawnVehicle', 'ClonePed', 'DeleteEntity', 'SetEntity', 'AttachEntity', 'DetachEntity', 'GetBoneCoords',
         'GetClothing', 'GetComponent', 'SetComponent', 'GetProp', 'SetProp', 'ClearProps', 'ResetClothing', 'RandomClothing',
-        'PlayScenario', 'IsInScenario', 'LoadAnimDict', 'IsAnimDictLoaded', 'ReleaseAnimDict', 'PlayAnim', 'StopAnim', 'IsPlayingAnim', 'ClearTasks',
+        'PlayScenario', 'IsInScenario', 'LoadAnimDict', 'IsAnimDictLoaded', 'ReleaseAnimDict', 'PlayAnim', 'StopAnim', 'IsPlayingAnim', 'IsFighting', 'IsSwimming', 'ClearTasks',
         'LoadClipSet', 'ReleaseClipSet', 'SetWalkStyle',
         'CreateCamera', 'SetCamera', 'InterpolateCamera', 'RenderCameras', 'DestroyCamera', 'ShakeCamera', 'SetFocus', 'LoadCollision',
         'BlurIn', 'BlurOut', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',

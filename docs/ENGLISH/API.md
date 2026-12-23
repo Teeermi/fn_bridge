@@ -181,7 +181,7 @@ Owned vehicles in the garage table of the running framework: `owned_vehicles` (E
 | `Lend` | `entity` | boolean. Marks a car on the map as borrowed: a rental, a test drive, a work car. `false` when the entity is not a vehicle |
 | `IsLent` | `entity` | boolean. Ask before you turn a car on the map into an owned one. The mark belongs to the entity, so a changed plate does not remove it, and it goes away with the car |
 | `Hold` | `plate`, `minutes`, `playerId` or `license:...` | boolean, error. The car may not be sold until that account has played `minutes` more (1-10080). Minutes standing still do not count. Saved in `fn_vehicle_holds`, so a restart keeps the time left and `SetPlate` moves it to the new plate. On vRP it covers every car of the character, because they share a plate |
-| `IsHeld` | `plate` | whole minutes left, or `false`. Ask before you buy, sell or scrap a car, and show the player the minutes |
+| `IsHeld` | `plate` | whole minutes left and `'new'`, or `false`. Since 1.7.40 also `1` and `'washer'` while a portable washer from fn_crime stands on the car: show your own text then, the `1` is not a time. Ask before you buy, sell or scrap a car |
 | `GetProps` | `owner`, `plate` | props table, `{}` when not found |
 | `Add` | `owner`, `model`, `plate`, `props`, `{ garage, license, vin }` | boolean, error |
 | `Remove` | `owner`, `plate`, `{ force, model }` | boolean, error, vehicle (with `row`). `model` picks the car on vRP |
@@ -289,6 +289,8 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `print` | `...` | nothing, prints with a timestamp |
 | `GetLanguage` | none | language code |
 | `NumWithCommas` | `num` | `'1,250'` |
+| `LocalDay` | `time` (now when missing) | the number of the calendar day in the server's time zone, counted from 1970-01-01. It goes up by one at midnight, also when the clocks change. Use it for daily limits and streaks: `os.time() // 86400` changes at midnight UTC |
+| `IsoWeek` | `time` (now when missing), `utc` | the ISO week as `'2026-W53'`, in the server's time zone or in UTC when `utc` is `true`. It changes on Monday at midnight. `os.date('%G-W%V')` gives an error on Windows |
 | `SafeCall` | `func`, `...` | the result, or `nil` if it errored |
 | `SendLog` | `webhookUrl`, `playerIdOrTitle`, `content`, `scriptName` | `true` once queued, `false` for a bad URL |
 | `SetPlayerBucket` | `playerId`, `bucket` | nothing |
@@ -318,7 +320,8 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `SafeCall` | `func`, `...` | the result, or `nil` if it errored |
 | `RegisterNetEvent` | `eventName`, `cb`, `safeEvent` | handler, removed when your resource stops |
 | `RegisterKey` | `name`, `description`, `defaultKey`, `onPress`, `onRelease` | the command, `'+<resource>_<name>'` |
-| `KeyLabel` | `name` | the key the player bound to it, such as `'X'`, or `nil` |
+| `KeyLabel` | `name` | the key the player bound to it, such as `'X'` or `'Space'`, or `nil` |
+| `KeyNames` | none | `{ [command] = description }` of every key registered by a script that loads fn_bridge, also through `RegisterKeyMapping` and `lib.addKeybind` |
 | `IsCuffed` | none | same as `INTERACT.IsCuffed` on the client |
 | `SetSprint` | `id`, `multiplier` | `true`, or `false` for bad arguments. Sets your script's run speed bonus, `1.0` or `nil` clears it. Bonuses from all scripts are multiplied, up to `1.49`. Call it instead of `SetRunSprintMultiplierForPlayer`, which erases the others |
 | `GetNetIdFromEntity` | `entity`, `timeout` | net id, or `false` |
@@ -845,6 +848,8 @@ Game actions without game natives, so a script runs on FiveM, on AmericasM and l
 | `PlayAnim` | `ped, dict, clip, { flag?, duration?, blendIn?, blendOut?, rate?, timeout?, release? }` | `true`, or `false` when the dictionary did not load. The dictionary stays loaded unless `release = true` |
 | `StopAnim` | `ped, dict, clip, blendOut?` | none |
 | `IsPlayingAnim` | `ped, dict, clip, flag?` | boolean |
+| `IsFighting` | `ped` | `true` with any weapon in hand or in a fist fight |
+| `IsSwimming` | `ped` | boolean |
 | `ClearTasks` | `ped, immediately?` | none |
 | `LoadClipSet` | `clipset, timeout?` (ms, default 5000) | `true`, or `false` when it did not load |
 | `ReleaseClipSet` | `clipset` | none |
@@ -876,7 +881,7 @@ Game actions without game natives, so a script runs on FiveM, on AmericasM and l
 | `GetZoneName` | `coords` | zone code or `nil` |
 | `PlaySound` | `name, set, { coords?, range?, entity?, network?, flag? }` | none |
 | `DisableControls` | `{ controls }` or `'all'`, `group?` | none, call it every frame |
-| `GetControlLabel` | `control, group?` | button label such as `~INPUT_CONTEXT~`, or `nil` |
+| `GetControlLabel` | `control, group?` | `t_` and the name of the key the player has bound, such as `t_E`, `t_Shift`, `t_Space` or `t_LMB`. A button without a name keeps the code from the game, such as `b_130`. `nil` when the platform cannot read it |
 | `SetClock` | `hour, minute?, second?`, or `nil` to give the clock back | none |
 | `Raycast` | `from, to, flags?, ignore?, radius?, waitMs?, options?` (waitMs runs an async probe and yields up to waitMs for the result; call it from a thread; options are the probe's ignore options, 7 by default) | `hit, coords, normal, entity` |
 | `DrawLine` | `from, to, r?, g?, b?, a?` | none |
@@ -954,10 +959,10 @@ end
 | `Notify` | `target`, `kind`, `data` | `true`, or `false` and `'input'`, `'nobot'`, `'nodiscord'`, `'limit'` or `'failed'` |
 
 - `target`: a server id, a character id or `'discord:<id>'` (for a player who was just dropped). Offline characters work on Qbox (`users.discord`) and with fn_admin.
-- `kind`: `'loan_due'`, `'loan_overdue'`, `'business_idle'`, `'base_raid'`, `'base_upkeep'`, `'coins_added'`, `'jail_sentence'`, `'ban_temp'` or `'ban_perm'`. `data`: `amount` (whole number), `at` (unix time)
+- `kind`: `'loan_due'`, `'loan_overdue'`, `'business_idle'`, `'base_raid'`, `'base_upkeep'`, `'coins_added'`, `'jail_sentence'`, `'community_service'` (`amount` is the actions left), `'community_service_end'` (needs no `data`), `'comeback'` (`amount` is the coins that wait for a returning player), `'ban_temp'` or `'ban_perm'`. `data`: `amount` (whole number), `at` (unix time)
   and `name` (up to 64 characters). FiveBot writes the message in the player's server language.
 - The DM goes through FiveBot (`fivebot_bridge`). Without it, `Notify` returns `false, 'nobot'` and does nothing else.
-- One character gets each kind at most once a day, `business_idle` once every 3 days and `base_raid` once every 30 minutes. `coins_added`, `jail_sentence`, `ban_temp` and `ban_perm` go out every time. FiveBot adds its own limits
+- One character gets each kind at most once a day, `business_idle` once every 3 days and `base_raid` once every 30 minutes. `coins_added`, `jail_sentence`, `community_service`, `community_service_end`, `ban_temp` and `ban_perm` go out every time. The two community service kinds and `comeback` need fn_bridge 1.7.40. FiveBot adds its own limits
   and a button that turns the DMs off.
 - Also an export: `exports.fn_bridge:DiscordNotify(target, kind, data)`.
 
@@ -1137,12 +1142,14 @@ Character level and EXP, for scripts that reward players.
 | --- | --- | --- |
 | `Name` | none | `'fn_leveling'`, the providing resource, or `false` |
 | `Award` | `playerId`, `tier`, `reason` | EXP given (`0` when no leveling script runs or the daily limit is used up), or `false, error` |
-| `AwardShared` | `players`, `tier`, `reason` | `{ [playerId] = EXP given }` for work done together (1.7.37+), or `false, error` |
+| `AwardShared` | `players`, `tier`, `reason`, `part` | `{ [playerId] = EXP given }` for work done together (1.7.37+), or `false, error` |
 | `Get` | `playerId` | `{ level, exp, levelExp, nextExp, dailyGained, dailyLimit, pending, boost, cap, vip, now }`, or `nil` |
 
 `tier` is a name from the leveling script's config (fn_leveling has `small`, `medium`, `large`, `mission` and `heist`), so a script never sends an amount. `reason` is a short tag like `taxi:job_done`, made of `a-z 0-9 _ . :`. When fn_leveling runs, the call goes there along with the name of the calling resource. Another leveling script plugs in with `FN_BRIDGE.Provide('leveling', { Award = fn(playerId, tier, reason, resource), Get = fn(playerId) })`, or with a single function, which then only answers `Award`. Errors: `'no_character'`, `'bad_args'`.
 
-Pass `AwardShared` the players who took part in the job, up to 32, and it pays each of them. Your script decides who took part: check it on the server, for example by distance and by what each player did. fn_leveling 1.3.0 adds a bonus for every other person, a bigger one when somebody is new, and does not count two accounts from the same computer. A player who got nothing is missing from the table. An older fn_leveling, or a hook without `AwardShared`, pays everyone the plain `Award`. A hook can answer it with `AwardShared = fn(players, tier, reason, resource)`.
+Pass `AwardShared` the players who took part in the job, up to 32, and it pays each of them. Your script decides who took part: check it on the server, for example by distance and by what each player did. fn_leveling 1.3.0 adds a bonus for every other person, a bigger one when somebody is new, and does not count two accounts from the same computer. A player who got nothing is missing from the table. An older fn_leveling, or a hook without `AwardShared`, pays everyone the plain `Award`. A hook can answer it with `AwardShared = fn(players, tier, reason, resource, part)`.
+
+Pass `true` as `part` (1.7.40+) for one stop of a longer job. It pays the EXP, and fn_leveling 1.4.2 does not count it towards the goal of the day. Then pay the finished job without `part`, so the whole job counts once.
 
 ### GROUP (server)
 
@@ -1210,7 +1217,7 @@ The server asks the host for a short lived upload link, so the API token never r
 | `OnStash` | `prefix` (or `nil` for every stash), `cb` | `true` when hooked. `cb({ playerId, stash, action, item, count, metadata })`, `action` is `'put'` or `'take'` |
 | `OnShopBuy` | `cb` | `true` when hooked. `cb({ playerId, shop, item, count, price, currency })` |
 | `OnGive` | `cb` | `true` when hooked. `cb({ playerId, target, item, count })` runs before a player hands an item to another; return `false` to block it |
-| `RegisterUsable` | `itemName`, `predicate`, `onUse` (or `itemName`, `resourceName`, `handler`) | boolean |
+| `RegisterUsable` | `itemName`, `predicate`, `onUse` (or `itemName`, `handler`; `itemName`, `resourceName`, `handler` works too) | boolean |
 
 - Stashes: ox_inventory and qb-inventory (2.x exports); elsewhere `IsSupported` is `false`. `weight` in grams. The client can still open one with `OpenInventory('stash', id)`: ox_inventory checks `groups` and `owner` itself, and on qb-inventory and ps-inventory fn_bridge now opens only stashes registered with `RegisterStash` and checks `groups` (job or gang with a minimum grade) and `owner` (a character identifier). `OpenInventory('player', serverId)` there needs the target within 3 m.
 - `OnStash` and `OnShopBuy` use ox_inventory hooks; elsewhere they return `false`. `OnGive` works with fn_inventory only and returns `false` elsewhere. Hooks end when your resource stops. After a restart of the inventory fn_bridge puts them back, together with every stash from `RegisterStash`. Return nothing from `cb`, it only watches.
@@ -1283,6 +1290,31 @@ fn_mdt now comes first in the list, before fn_phone: `exports.fn_mdt:alert(alert
 ### Hook keys added in 1.9
 
 `gang`, `duty`, `multijob`, `insurance` (`function(identifier) return { active, plan, expires, cover } end`), `jail`, `communityService`, `impound`, `gangAccount`, `societyAccount`, `billing`, `coins`, `crime` (1.7.13), `gov` (1.7.14), `staff`, `doors`, `interact`, `appearance` (client).
+
+## Right-side panels
+
+`web/side.js` puts panels of different scripts on the right side of the screen in one column, so they never cover each other. Load it in your page and add `data-side` to the element that holds the panel:
+
+```html
+<script async src="https://cfx-nui-fn_bridge/web/side.js"></script>
+<div class="place" data-side><div class="panel">...</div></div>
+```
+
+```css
+.place { position: fixed; top: 240px; right: 32px; }
+```
+
+Place the element where the panel stands when it is alone, 240 px from the top and 32 px from the right on a 1920 by 1080 screen. The file measures it, tells the pages of other scripts and moves it down when something stands above. The panel that appeared first is on top and the gap is 10 px. An empty element takes no room, so leave it in the page and add or hide only what is inside. Put your own animations on the inside as well, because the file sets `transform` on the element.
+
+| `data-side` | Where the panel stands |
+| --- | --- |
+| no value | in the column, in the order the panels appeared |
+| `low` | last in the column. It hides when it would reach the middle of the screen, which suits goals and reminders |
+| `mid` | a key hint in the middle of the right edge. It leaves that place only when the column is longer |
+
+The file also sets `--side-u` on the root element, the scale of the screen: 1 at 1920 by 1080, 0.71 at 1366 by 768. A page that draws in plain pixels puts the column in an outer element with `top: calc(240px * var(--side-u, 1))`, `right: calc(32px * var(--side-u, 1))` and `transform: scale(var(--side-u, 1))`. If your page already scales itself, divide by its own scale.
+
+With a bridge older than 1.7.40 the file does not exist and the panel stays where your CSS puts it.
 
 ## Other bridge values
 

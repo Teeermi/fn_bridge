@@ -396,6 +396,8 @@ local function Tier19(framework, one)
 
         local handler = I.RegisterUsable('fnbprobe_item', 'fnbprobe', function() return false end)
 
+        handler = handler and I.RegisterUsable('fnbprobe_item', function() return false end)
+
         return usable == true and handler == true and I.RegisterUsable('fnbprobe_item', 1, 2) == false and hooked, ('usable %s hooked %s'):format(tostring(usable), tostring(hooked))
     end)
 
@@ -711,10 +713,11 @@ local function TierA()
         local V = FN_BRIDGE.VEHICLES
         local bad = V.Hold('FNBHOLD', 0, 'license:fnb') or V.Hold('', 5, 'license:fnb') or V.Hold('FNBHOLD', 5, 'x') or V.Hold('FNBHOLD', 0 / 0, 'license:fnb')
         local held = V.Hold('FNBHOLD', 5, 'license:fnb')
-        local left, saved = V.IsHeld('fnbhold '), MySQL.scalar.await('SELECT left_min FROM fn_vehicle_holds WHERE plate = ?', { 'FNBHOLD' })
+        local left, why = V.IsHeld('fnbhold ')
+        local saved = MySQL.scalar.await('SELECT left_min FROM fn_vehicle_holds WHERE plate = ?', { 'FNBHOLD' })
         MySQL.update.await('DELETE FROM fn_vehicle_holds WHERE license = ?', { 'license:fnb' })
 
-        return not bad and held and left == 5 and saved == 5 and V.IsHeld('FNBNONE') == false, ('bad=%s held=%s left=%s saved=%s'):format(tostring(bad), tostring(held), tostring(left), tostring(saved))
+        return not bad and held and left == 5 and why == 'new' and saved == 5 and V.IsHeld('FNBNONE') == false, ('bad=%s held=%s left=%s why=%s saved=%s'):format(tostring(bad), tostring(held), tostring(left), tostring(why), tostring(saved))
     end)
 
     if VEHICLES.Available() and framework == 'vrp' then

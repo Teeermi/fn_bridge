@@ -382,7 +382,10 @@ if Esx or QbFamily then
             return type(target) == 'string' and (MySQL.update.await('UPDATE users SET hiddenjob = ?, hiddenjob_grade = ? WHERE identifier = ?', { gangName, grade, target }) or 0) > 0
         end
 
-        if Qbx then return Export('qbx_core', 'SetGang', target, gangName, grade) == true end
+        if Qbx then
+            if type(target) == 'string' and not F.GetPlayerFromIdentifier(target) then return F.SetGroupOffline('gang', target, gangName, grade) end
+            return Export('qbx_core', 'SetGang', target, gangName, grade) == true
+        end
 
         if Online(target) then
             local player = F.RawPlayer(target)
@@ -402,6 +405,7 @@ if Esx or QbFamily then
             local current = gangName
             if not current and Online(target) then current = (F.GetGang(target) or {}).name end
             if type(citizenId) ~= 'string' or type(current) ~= 'string' then return false end
+            if not F.GetPlayerFromIdentifier(citizenId) then return current ~= 'none' and F.SetGroupOffline('gang', citizenId, 'none', 0, current) end
             return Export('qbx_core', 'RemovePlayerFromGang', citizenId, current) == true
         end
 
@@ -553,7 +557,10 @@ F.AddPlayerJob = function(target, jobName, grade)
     grade = math.floor(tonumber(grade) or 0)
     local citizenId = Online(target) and F.GetIdentifier(target) or target
 
-    if Qbx and type(citizenId) == 'string' then return Export('qbx_core', 'AddPlayerToJob', citizenId, jobName, grade) == true end
+    if Qbx and type(citizenId) == 'string' then
+        if not F.GetPlayerFromIdentifier(citizenId) and (F.GetJobOffline(citizenId) or {}).name == jobName then return F.SetJobOffline(citizenId, jobName, grade) end
+        return Export('qbx_core', 'AddPlayerToJob', citizenId, jobName, grade) == true
+    end
     if PsMultijob() and type(citizenId) == 'string' and Jobs()[jobName] then
         Export('ps-multijob', 'AddJob', citizenId, jobName, grade)
         return true

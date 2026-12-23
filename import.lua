@@ -951,6 +951,15 @@ end
 
 FN_BRIDGE = bridge
 
+-- The game never gives a key description back, so the bridge keeps it for HELPER.KeyNames. lib.addKeybind ends up here too.
+if RegisterKeyMapping and bridge.HELPER.NameKey then
+    local register = RegisterKeyMapping
+    RegisterKeyMapping = function(command, description, ...)
+        bridge.HELPER.NameKey(command, description)
+        return register(command, description, ...)
+    end
+end
+
 -- GetBridge does not wait for the fn_society table check, so this copy learns the society name when it ends.
 if bridge.societyPending then
     AddEventHandler('fn_bridge/server/onSocietyReady', function(name)

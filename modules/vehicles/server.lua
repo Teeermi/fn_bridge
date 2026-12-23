@@ -164,11 +164,23 @@ FN_VEHICLES.Hold = function(plate, minutes, owner)
     return true
 end
 
+-- fn_crime's portable washer stands on the bed: the car would leave with somebody else's machine on it.
+local function HasWasher(key)
+    if GetResourceState('fn_crime') ~= 'started' then return false end
+    local ok, on = pcall(function() return exports.fn_crime:HasWasher(key) end)
+
+    return ok and on == true
+end
+
 FN_VEHICLES.IsHeld = function(plate)
     local key = HoldKey(plate)
-    local hold = key and LoadHolds() and Holds[key]
+    if not key then return false end
+    local hold = LoadHolds() and Holds[key]
+    if hold then return hold.left, 'new' end
+    -- Not a time. Scripts that read only the minutes still refuse the car.
+    if HasWasher(key) then return 1, 'washer' end
 
-    return hold and hold.left or false
+    return false
 end
 
 local function MoveHold(plate, newPlate)
