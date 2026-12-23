@@ -206,6 +206,14 @@ local function BanOffline(resource, target, reason, details, encoded, duration)
     return route, result
 end
 
+local Banning = {}
+
+AddEventHandler('APIAC/internal/playerBanned', function(playerId, ban)
+    playerId = tonumber(playerId)
+    if not playerId or Banning[playerId] or not GetPlayerName(playerId) then return end
+    TriggerEvent('fn_bridge/server/playerBanned', playerId, { reason = type(ban) == 'table' and ban.reason or nil, resource = 'APIAC' })
+end)
+
 FN_HELPER.BanPlayer = function(playerId, reason, details, duration)
     local resource = GetInvokingResource() or GetCurrentResourceName()
     local offline = type(playerId) == 'table' and playerId or nil
@@ -230,6 +238,8 @@ FN_HELPER.BanPlayer = function(playerId, reason, details, duration)
     end
 
     local identity, evidence = FN_LOG.Identity(playerId), Evidence(playerId)
+    Banning[playerId] = true
+    TriggerEvent('fn_bridge/server/playerBanned', playerId, { reason = reason, resource = resource })
     local route, result = 'drop', nil
 
     local hook = FN_BRIDGE.Setting('ban', resource)
@@ -253,6 +263,7 @@ FN_HELPER.BanPlayer = function(playerId, reason, details, duration)
         print(('^3Player %s was dropped by BanPlayer from %s (%s). Set fn_bridge:ban to a ban resource for a real ban.^7'):format(playerId, resource, reason))
     end
 
+    Banning[playerId] = nil
     evidence.reason = reason
     evidence.details = encoded
     evidence.route = route

@@ -1,5 +1,18 @@
 # fn_bridge changelog
 
+## 1.7.42 (2026-12-23)
+
+Added
+- GAME.GiveWeapon, SeatPed, SetVehicleLook, SpinWheels, SetAnimSpeed, ShootBetween and PlayParticle on the client, for scenes made of local peds and vehicles. fn_replay uses them.
+- Server event fn_bridge/server/playerBanned (playerId, { reason, resource }) tells your scripts about a ban while the player is still on the server. APIAC bans send it too.
+
+Changed
+- On Qbox, jobs, ranks, pay and gangs changed in the game are now saved in the table fn_bridge_groups, as on QBCore, and qbx_core/shared/jobs.lua stays as you wrote it. A job saved in the table wins over the same job in the file. The console lists such jobs at every start. To go back to the file, delete the job's row. The table is in sql/install.sql, and the bridge also adds it with the first change.
+
+Fixed
+- On Qbox, changing one rank or its pay made qbx_core rewrite jobs.lua without the type of every job. After a restart, scripts that look for the type leo or ems no longer found the police or the medics. If you changed ranks in the game before this update, check that type is still in your qbx_core/shared/jobs.lua.
+- On Qbox and QBCore, a rank keeps its bankAuth when you change its pay.
+
 ## 1.7.41 (2026-12-23)
 
 Before you update

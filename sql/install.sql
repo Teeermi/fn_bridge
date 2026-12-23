@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS `fn_society` (
     PRIMARY KEY (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `fn_bridge_groups` (
+    `kind` VARCHAR(8) NOT NULL,
+    `name` VARCHAR(50) NOT NULL,
+    `data` LONGTEXT NULL,
+    PRIMARY KEY (`kind`, `name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `fn_bridge_nonces` (
     `nonce` VARCHAR(64) NOT NULL,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

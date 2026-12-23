@@ -475,6 +475,7 @@ FN_BRIDGE.GameContract = {
         'BlurIn', 'BlurOut', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',
         'SetWaypoint', 'GetWaypoint', 'AddBlip', 'SetBlip', 'RemoveBlip', 'GetBlips', 'GetBlipCoords', 'GetStreetName', 'GetZoneName',
         'PlaySound', 'DisableControls', 'GetControlLabel', 'SetClock', 'Raycast', 'DrawLine', 'SetVehicleSpeedLimit',
+        'GiveWeapon', 'SeatPed', 'SetVehicleLook', 'SpinWheels', 'SetAnimSpeed', 'ShootBetween', 'PlayParticle',
     },
     server = { 'Map', 'GetVehicleHealth' },
 }

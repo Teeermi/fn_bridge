@@ -71,7 +71,10 @@ if Qb then
 end
 
 local function QbData(label, grades, opts, gang)
-    local data = { label = label, grades = {} }
+    local data, bank = { label = label, grades = {} }, {}
+    for _, g in pairs(opts.grades or {}) do
+        if g.bankAuth then bank[g.isboss and true or g.name] = true end
+    end
     if not gang then
         data.type = Text(opts.type, 20)
         data.defaultDuty = opts.defaultDuty ~= false
@@ -79,7 +82,7 @@ local function QbData(label, grades, opts, gang)
     end
 
     for _, g in ipairs(grades) do
-        data.grades[Qbx and g.grade or tostring(g.grade)] = { name = g.label, payment = not gang and g.salary or nil, isboss = g.isBoss or nil }
+        data.grades[tostring(g.grade)] = { name = g.label, payment = not gang and g.salary or nil, isboss = g.isBoss or nil, bankAuth = bank[g.isBoss or g.label] }
     end
 
     return data
@@ -95,7 +98,25 @@ local function QbSave(kind, name, data, opts)
     MySQL.query.await('INSERT INTO fn_bridge_groups (kind, name, data) VALUES (?, ?, NULLIF(?, \'\')) ON DUPLICATE KEY UPDATE data = VALUES(data)', { kind, name, data and json.encode(data) or '' })
 end
 
+local function QbxApply(kind, name, data)
+    local ok, why
+    if not data then
+        ok, why = Export('qbx_core', kind == 'job' and 'RemoveJob' or 'RemoveGang', name, false)
+    else
+        local group = { label = data.label, type = data.type, defaultDuty = data.defaultDuty, offDutyPay = data.offDutyPay, grades = {} }
+        for grade, g in pairs(data.grades) do group.grades[math.tointeger(tonumber(grade))] = g end
+
+        if kind == 'job' then ok, why = Export('qbx_core', 'CreateJob', name, group, false)
+        else ok, why = Export('qbx_core', 'CreateGangs', { [name] = group }, false) end
+    end
+    if ok or why then return ok == true, why end
+
+    return (Shared(kind == 'job' and 'Jobs' or 'Gangs')[name] ~= nil) == (data ~= nil)
+end
+
 local function QbApply(kind, name, data)
+    if Qbx then return QbxApply(kind, name, data) end
+
     local single = kind == 'job' and 'Job' or 'Gang'
     if data == nil then return Export('qb-core', 'Remove' .. single, name) == true end
 
@@ -107,13 +128,26 @@ local function QbApply(kind, name, data)
     return Export('qb-core', 'Add' .. single, name, data) == true
 end
 
-if Qb then
+local function QbChange(kind, name, data, opts)
+    local ok, why = QbApply(kind, name, data)
+    if ok then QbSave(kind, name, data, opts) end
+
+    return Done(ok, why)
+end
+
+if QbFamily then
     MySQL.ready(function()
         if not FN_DB.HasTable('fn_bridge_groups') then return end
 
+        local files, changed = { job = Shared('Jobs'), gang = Shared('Gangs') }, {}
         for _, row in ipairs(MySQL.query.await('SELECT kind, name, data FROM fn_bridge_groups') or {}) do
-            QbApply(row.kind, row.name, row.data and FN_DB.Json(row.data) or nil)
+            local data = row.data and FN_DB.Json(row.data) or nil
+            if not data or data.grades then
+                if files[row.kind][row.name] then changed[#changed + 1] = row.name end
+                QbApply(row.kind, row.name, data)
+            end
         end
+        if changed[1] then print(('^3jobs and gangs changed in the game:^7 %s ^3- they load from the table^7 fn_bridge_groups^3, so edits in %s do nothing until you delete their rows.^7'):format(table.concat(changed, ', '), Qbx and 'qbx_core/shared' or 'qb-core/shared')) end
     end)
 end
 
@@ -218,16 +252,8 @@ if Esx or QbFamily or Ox then
             return true, EsxRefresh()
         end
 
-        if Qbx then
-            local _, why = Export('qbx_core', 'CreateJob', name, QbData(label, grades, opts), Keep(opts))
-            return Done(Shared('Jobs')[name] ~= nil, why)
-        end
-
-        if Qb then
-            local data = QbData(label, grades, opts)
-            if not QbApply('job', name, data) then return false, 'failed' end
-            QbSave('job', name, data, opts)
-            return true, 'live'
+        if QbFamily then
+            return QbChange('job', name, QbData(label, grades, { type = opts.type, defaultDuty = opts.defaultDuty, offDutyPay = opts.offDutyPay }), opts)
         end
 
         local ok = pcall(function() exports.ox_core:CreateGroup({ name = name, label = label, type = Text(opts.type, 20), grades = OxGrades(grades), hasAccount = false }) end)
@@ -251,11 +277,7 @@ if Esx or QbFamily or Ox then
 
         if QbFamily then
             local current = Shared('Jobs')[name] or {}
-            local data = QbData(current.label or job.label, grades, { type = current.type, defaultDuty = current.defaultDuty, offDutyPay = current.offDutyPay })
-            if Qbx then return Done(Export('qbx_core', 'CreateJob', name, data, Keep(opts)) ~= false) end
-            if not QbApply('job', name, data) then return false, 'failed' end
-            QbSave('job', name, data, opts)
-            return true, 'live'
+            return QbChange('job', name, QbData(current.label or job.label, grades, current), opts)
         end
 
         local queries = { { query = 'DELETE FROM ox_group_grades WHERE `group` = ?', values = { name } } }
@@ -280,16 +302,7 @@ if Esx or QbFamily or Ox then
             return true, EsxRefresh()
         end
 
-        if Qbx then
-            local _, why = Export('qbx_core', 'RemoveJob', name, Keep(opts))
-            return Done(Shared('Jobs')[name] == nil, why)
-        end
-
-        if Qb then
-            if not QbApply('job', name, nil) then return false, 'failed' end
-            QbSave('job', name, nil, opts)
-            return true, 'live'
-        end
+        if QbFamily then return QbChange('job', name, nil, opts) end
 
         local ok = pcall(function() exports.ox_core:DeleteGroup(name) end)
         if F.ClearJobCache then F.ClearJobCache() end
@@ -422,15 +435,7 @@ if Esx or QbFamily then
         if not name or not label or not grades then return false, 'invalid' end
         if Shared('Gangs')[name] then return false, 'exists' end
 
-        local data = QbData(label, grades, {}, true)
-        if Qbx then
-            local _, why = Export('qbx_core', 'CreateGangs', { [name] = data }, Keep(opts))
-            return Done(Shared('Gangs')[name] ~= nil, why)
-        end
-        if not QbApply('gang', name, data) then return false, 'failed' end
-        QbSave('gang', name, data, opts)
-
-        return true, 'live'
+        return QbChange('gang', name, QbData(label, grades, {}, true), opts)
     end
 
     F.DeleteGang = function(name, opts)
@@ -442,14 +447,7 @@ if Esx or QbFamily then
         name = Key(name)
         if not name or name == 'none' then return false, 'invalid' end
         if not Shared('Gangs')[name] then return false, 'unknown' end
-        if Qbx then
-            local _, why = Export('qbx_core', 'RemoveGang', name, Keep(opts))
-            return Done(Shared('Gangs')[name] == nil, why)
-        end
-        if not QbApply('gang', name, nil) then return false, 'failed' end
-        QbSave('gang', name, nil, opts)
-
-        return true, 'live'
+        return QbChange('gang', name, nil, opts)
     end
 end
 

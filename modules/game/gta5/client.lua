@@ -748,6 +748,66 @@ GAME.DrawLine = function(from, to, r, g, b, a)
     if Can('DrawLine', 'DrawLine') then DrawLine(from.x, from.y, from.z, to.x, to.y, to.z, r or 255, g or 255, b or 255, a or 255) end
 end
 
+GAME.GiveWeapon = function(ped, weapon)
+    if not Can('GiveWeapon', 'GiveWeaponToPed') then return end
+    if not weapon then return RemoveAllPedWeapons(ped, true) end
+
+    local hash = Hash(weapon)
+    GiveWeaponToPed(ped, hash, 250, false, true)
+    SetCurrentPedWeapon(ped, hash, true)
+end
+
+GAME.SeatPed = function(ped, vehicle, seat)
+    if Can('SeatPed', 'SetPedIntoVehicle') then SetPedIntoVehicle(ped, vehicle, seat or -1) end
+end
+
+GAME.SetVehicleLook = function(vehicle, look)
+    if not Can('SetVehicleLook', 'SetVehicleColours') then return end
+
+    local c, a, b = look.colors, look.rgb, look.rgb2
+    if c then SetVehicleColours(vehicle, c[1], c[2]) end
+    if a then SetVehicleCustomPrimaryColour(vehicle, a[1], a[2], a[3]) end
+    if b then SetVehicleCustomSecondaryColour(vehicle, b[1], b[2], b[3]) end
+    if look.plate then SetVehicleNumberPlateText(vehicle, look.plate) end
+end
+
+GAME.SpinWheels = function(vehicle, speed)
+    if not Can('SpinWheels', 'SetVehicleWheelRotationSpeed') then return end
+
+    -- 0.33 m is the usual wheel radius, forward motion is negative in the game
+    for i = 0, GetVehicleNumberOfWheels(vehicle) - 1 do SetVehicleWheelRotationSpeed(vehicle, i, -speed / 0.33) end
+end
+
+GAME.SetAnimSpeed = function(ped, dict, name, rate)
+    if Can('SetAnimSpeed', 'SetEntityAnimSpeed') then SetEntityAnimSpeed(ped, dict, name, rate + 0.0) end
+end
+
+GAME.ShootBetween = function(from, to, weapon, shooter)
+    if not Can('ShootBetween', 'ShootSingleBulletBetweenCoords') then return false end
+
+    local hash = Hash(weapon)
+    if GetWeaponDamageType(hash) ~= 3 then return false end
+    if not HasWeaponAssetLoaded(hash) then
+        RequestWeaponAsset(hash, 31, 0)
+        if not Await(function() return HasWeaponAssetLoaded(hash) end, 500) then return false end
+    end
+    ShootSingleBulletBetweenCoords(from.x, from.y, from.z, to.x, to.y, to.z, 0, true, hash, shooter or 0, true, false, -1.0)
+
+    return true
+end
+
+GAME.PlayParticle = function(coords, asset, name, scale)
+    if not Can('PlayParticle', 'StartParticleFxNonLoopedAtCoord') then return false end
+
+    if not HasNamedPtfxAssetLoaded(asset) then
+        RequestNamedPtfxAsset(asset)
+        if not Await(function() return HasNamedPtfxAssetLoaded(asset) end, 1000) then return false end
+    end
+    UseParticleFxAsset(asset)
+
+    return StartParticleFxNonLoopedAtCoord(name, coords.x, coords.y, coords.z, 0.0, 0.0, 0.0, (scale or 1.0) + 0.0, false, false, false) and true or false
+end
+
 local FreeSpeed = { [14] = true, [15] = true, [16] = true, [21] = true }
 
 GAME.SetVehicleSpeedLimit = function(vehicle, kmh)
