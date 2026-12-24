@@ -49,7 +49,9 @@ local function Setup()
     end
 
     FN_INVENTORY.CanCarry = function(playerId, itemName, count, metadata)
-        return Call('CanCarryItem', playerId, itemName, count or 1, metadata) ~= false
+        local ok, why = Call('CanCarryItem', playerId, itemName, count or 1, metadata)
+
+        return ok ~= false, why
     end
 
     FN_INVENTORY.GetMaxWeight = function(playerId)

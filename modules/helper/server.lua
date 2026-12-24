@@ -307,6 +307,162 @@ FN_HELPER.SetPlayerBucket = function(playerId, bucket)
     SetPlayerRoutingBucket(playerId, bucket)
 end
 
+-- Whoever leaves the game inside an instanced interior comes back to it in the open world, with no script holding the door.
+-- The way out is kept until they use it, so it also works after a crash of the whole server.
+local Returning = {}
+
+FN_HELPER.Away = function(playerId, back, at)
+    playerId = tonumber(playerId)
+    local player = playerId and FN_FRAMEWORK.GetPlayerFromId(playerId)
+    if not player or not player.identifier then return false end
+
+    Returning[playerId] = nil
+    local key = 'fn_away:' .. player.identifier
+    local gap = back and at and #(vec3(back.x, back.y, back.z) - vec3(at.x, at.y, at.z)) or 0
+    if gap < 10 then
+        DeleteResourceKvp(key)
+        return not back
+    end
+
+    SetResourceKvp(key, json.encode({
+        x = back.x, y = back.y, z = back.z, w = back.w,
+        at = { x = at.x, y = at.y, z = at.z }, radius = math.min(60.0, gap * 0.9),
+    }))
+    return true
+end
+
+AddEventHandler('fn_bridge/server/playerLoaded', function(playerId, player)
+    playerId = tonumber(playerId)
+    local key = playerId and player and player.identifier and 'fn_away:' .. player.identifier
+    if playerId then Returning[playerId] = nil end
+    local kept = key and json.decode(GetResourceKvpString(key) or 'null')
+    if not kept then return end
+
+    local mark, at, seen = {}, vec3(kept.at.x, kept.at.y, kept.at.z), 0
+    Returning[playerId] = mark
+    for _ = 1, 300 do
+        Wait(2000)
+        if Returning[playerId] ~= mark then return end
+        local ped = GetPlayerPed(playerId)
+        local stuck = ped ~= 0 and GetPlayerRoutingBucket(playerId) == 0 and #(GetEntityCoords(ped) - at) < kept.radius
+        seen = stuck and seen + 1 or 0
+        if seen == 2 then
+            SetEntityCoords(ped, kept.x + 0.0, kept.y + 0.0, kept.z + 0.0, false, false, false, false)
+            if kept.w then SetEntityHeading(ped, kept.w + 0.0) end
+            break
+        end
+    end
+    Returning[playerId] = nil
+    DeleteResourceKvp(key)
+end)
+
+AddEventHandler('playerDropped', function() Returning[source] = nil end)
+
+-- Money a script keeps for the length of a task, such as an exam fee. The script settles it when the task ends or the player leaves.
+-- Whatever is still written down at the next login was cut off by a crash of the whole server, so it goes back to the player.
+local Held = {}
+
+FN_HELPER.Hold = function(playerId, account, amount)
+    playerId = tonumber(playerId)
+    local player = playerId and FN_FRAMEWORK.GetPlayerFromId(playerId)
+    local key = playerId and Held[playerId] or player and player.identifier and 'fn_hold:' .. player.identifier
+    if not key then return false end
+
+    local all = json.decode(GetResourceKvpString(key) or '{}') or {}
+    amount = math.floor(tonumber(amount) or 0)
+    all[GetInvokingResource() or GetCurrentResourceName()] = account and amount > 0 and {
+        account = account, amount = amount, had = (tonumber(FN_FRAMEWORK.GetMoney(playerId, account)) or 0) + amount,
+    } or nil
+
+    if next(all) then
+        Held[playerId] = key
+        SetResourceKvp(key, json.encode(all))
+    else
+        Held[playerId] = nil
+        DeleteResourceKvp(key)
+    end
+    return true
+end
+
+AddEventHandler('fn_bridge/server/playerLoaded', function(playerId, player)
+    playerId = tonumber(playerId)
+    local key = playerId and not Held[playerId] and player and player.identifier and 'fn_hold:' .. player.identifier
+    if not key or not GetResourceKvpString(key) then return end
+
+    Wait(5000)
+    local now = FN_FRAMEWORK.GetPlayerFromId(playerId)
+    local all = not Held[playerId] and now and now.identifier == player.identifier and json.decode(GetResourceKvpString(key) or 'null')
+    if not all then return end
+
+    DeleteResourceKvp(key)
+    local balance = {}
+    for _, held in pairs(all) do balance[held.account] = tonumber(FN_FRAMEWORK.GetMoney(playerId, held.account)) or 0 end
+    for resource, held in pairs(all) do
+        -- A balance as high as before the charge means the crash came before the framework saved it, so nothing is missing.
+        -- Money earned during the task can look the same. Then the log keeps the amount and staff can pay it back.
+        local ok, done
+        if balance[held.account] < held.had then
+            ok, done = pcall(FN_FRAMEWORK.AddMoney, playerId, held.account, held.amount, resource .. ':crash')
+        end
+        FN_LOG.Send('economy', 'bridge.crash_refund', playerId, { script = resource, account = held.account, amount = held.amount, paid = ok == true and done == true })
+    end
+end)
+
+AddEventHandler('playerDropped', function()
+    if Held[source] then DeleteResourceKvp(Held[source]) end
+    Held[source] = nil
+end)
+
+-- Restart announced by txAdmin. Without txAdmin there is none, so nothing is ever blocked.
+local RestartText = {
+    ar = 'إعادة التشغيل بعد {min} دقيقة، ابدأ بعدها',
+    cs = 'Restart za {min} min, začni po něm',
+    de = 'Neustart in {min} min, fang danach an',
+    en = 'Restart in {min} min, start after it',
+    es = 'Reinicio en {min} min, empieza después',
+    fr = 'Redémarrage dans {min} min, commence après',
+    it = 'Riavvio tra {min} min, inizia dopo',
+    nl = 'Herstart over {min} min, begin daarna',
+    pl = 'Restart za {min} min, zacznij po nim',
+    ['pt-br'] = 'Reinício em {min} min, comece depois',
+    ro = 'Restart în {min} min, începe după el',
+    tr = '{min} min sonra yeniden başlatma var, sonra başla',
+}
+local RestartAt
+
+local function RestartAfter(seconds)
+    seconds = tonumber(seconds)
+    RestartAt = seconds and seconds >= 0 and seconds < 604800 and os.time() + math.floor(seconds) or nil
+end
+
+AddEventHandler('txAdmin:events:scheduledRestart', function(data) RestartAfter(type(data) == 'table' and data.secondsRemaining) end)
+AddEventHandler('txAdmin:events:skippedNextScheduledRestart', function() RestartAt = nil end)
+AddEventHandler('txAdmin:events:serverShuttingDown', function(data)
+    RestartAfter((type(data) == 'table' and tonumber(data.delay) or 0) / 1000)
+end)
+
+FN_HELPER.RestartIn = function()
+    local left = RestartAt and RestartAt - os.time()
+    if not left or left < -120 then return nil end
+
+    return math.max(0, left)
+end
+
+FN_HELPER.RestartBlocks = function(playerId, minutes)
+    local left = FN_HELPER.RestartIn()
+    minutes = tonumber(minutes)
+    if not minutes or minutes ~= minutes then minutes = 15 end
+    if not left or left >= minutes * 60 then return false end
+
+    playerId = tonumber(playerId)
+    if playerId and playerId > 0 then
+        local lang = FN_HELPER.GetLanguage()
+        local text = RestartText[lang] or RestartText[lang:sub(1, 2)] or RestartText.en
+        FN_NOTIFY.Notify(playerId, (text:gsub('{min}', math.max(1, math.ceil(left / 60)))), 'error')
+    end
+    return true
+end
+
 -- APIAC counts hits that leave the victim untouched as godmode, so scripts that cancel weaponDamageEvent report them
 FN_HELPER.CancelledHit = function(victim)
     if GetResourceState('APIAC') ~= 'started' then return false end

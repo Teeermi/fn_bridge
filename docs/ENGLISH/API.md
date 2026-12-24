@@ -127,7 +127,7 @@ Returned by `GetPlayerFromId` and `GetPlayerFromIdentifier`. Every field is alwa
 | `AddCharacterSlots` | `license`, `amount`, `default`, `max` | boolean (esx_multicharacter) | yes |
 | `Supports` | `'phoneNumber'`, `'characterSlots'`, `'needs'`, `'playTime'`, `'gangs'`, `'vehicles'` | boolean | maybe |
 
-- `account` is `cash`, `bank` or `black_money`. On QBCore, QBox, ox_core and vRP `black_money` is an item (`Config.Bridge.dirtyMoney` of the calling script): `markedbills` with a `worth` on QBCore, `black_money` on QBox with ox_inventory and on ox_core, `dinheirosujo` on vRP. Any other account the player has (QBCore `crypto`) works by its own name. An account the player doesn't have reads `0`, and `AddMoney` and `RemoveMoney` return `false`. `amount` is rounded down and must be above 0.
+- `account` is `cash`, `bank` or `black_money`. On QBCore, QBox, ox_core and vRP `black_money` is an item (`Config.Bridge.dirtyMoney` of the calling script): `markedbills` with a `worth` on QBCore, `black_money` on QBox with ox_inventory or fn_inventory and on ox_core, `dinheirosujo` on vRP. Any other account the player has (QBCore `crypto`) works by its own name. An account the player doesn't have reads `0`, and `AddMoney` and `RemoveMoney` return `false`. `amount` is rounded down and must be above 0.
 - `reason` ends up in the framework's money log where it has one.
 - `RegisterUsableItem` callbacks get a second argument, `{ name, slot, metadata }`, when the framework passes them. On ox_core point the item at `export = 'fn_bridge.useItem'` in ox_inventory's items.
 - `GetJobs` grades carry `isBoss`.
@@ -294,6 +294,10 @@ Character select and lifecycle, for multicharacter scripts. ESX (with esx_multic
 | `SafeCall` | `func`, `...` | the result, or `nil` if it errored |
 | `SendLog` | `webhookUrl`, `playerIdOrTitle`, `content`, `scriptName` | `true` once queued, `false` for a bad URL |
 | `SetPlayerBucket` | `playerId`, `bucket` | nothing |
+| `Away` | `playerId`, `back`, `at` | `true` once saved. Call it when you put a player into an instanced interior: `back` is the spot outside (`x`, `y`, `z`, `w`), `at` a spot inside. If they leave the game in there or the server crashes, the bridge puts them at `back` after the next login. Call `Away(playerId)` when they walk out. `false` when the player is unknown or both spots are within 10 m |
+| `Hold` | `playerId`, `account`, `amount` | `true` once saved. Call it after you take money for the length of a task, such as an exam fee, and `Hold(playerId)` when the task is over, however it ended. If the server crashes in between, the player gets the money back about 5 seconds after the next login. One amount per script and player, a new call replaces it. Leaving the game clears it, so your own rules for that still apply. `false` when the player is unknown |
+| `RestartIn` | none | seconds left to the restart announced by txAdmin, or `nil` when none is announced. A cancelled restart gives `nil` at once, one that never came gives `nil` two minutes after its time. txAdmin announces a restart 30 minutes ahead, so longer times are never known. Without txAdmin it is always `nil` |
+| `RestartBlocks` | `playerId`, `minutes?` | `true` when the server restarts in less than `minutes` (default 15), and the player sees "Restart in 12 min, start after it". Pass the time the task usually takes and call it before you take a fee, a tool or a cooldown. Without `playerId` it only answers, for things the server starts on its own |
 | `GetIdentifiers` | `playerId` | map of identifier type to value |
 | `GetPlayer` | `playerId` | `{ id, name, identifiers }`, or `nil` |
 | `BanPlayer` | `playerId` (or `{ license, identifiers, tokens, name }` for an offline player), `reason`, `details`, `duration` | the route that handled it (`'hook'`, `'APIAC:banPlayer'`, your `'resource:export'` or `'drop'`), or `false` when the player isn't online. An offline ban is still logged with route `offline`. A table returns `'hook'` or `'APIAC:banIdentifiers'` with the ban id, or `false` when no route bans offline players |
@@ -777,7 +781,7 @@ Player preferences that every fivenuts script shares, kept on the player's PC. A
 | `All` | none | every set value |
 | `Set` | `key`, `value` | `true` when stored; `nil` clears it |
 
-Values: `lang` (a language code, `''` follows the server), `clock` (`'24'`, `'12'`), `units` (`'auto'`, `'metric'`, `'imperial'`), `streamer`, `motion` (reduce motion), `cb` (colour blind palette) as booleans. Each script checks the values it reads. A change fires the local client event `fn_bridge:prefs` (`key`, `value`).
+Values: `lang` (a language code, `''` follows the server), `clock` (`'24'`, `'12'`), `units` (`'auto'`, `'metric'`, `'imperial'`), `streamer`, `motion` (reduce motion), `cb` (colour blind palette) as booleans, `gfx` (graphics mode the player picked: `'high'`, `'mid'`, `'low'`, no value means `'high'`). Each script checks the values it reads. A change fires the local client event `fn_bridge:prefs` (`key`, `value`).
 
 | Function | Args | Returns |
 | --- | --- | --- |
@@ -870,7 +874,10 @@ Game actions without game natives, so a script runs on FiveM, on AmericasM and l
 | `ShakeCamera` | `cam or nil, name or nil, amplitude?, instant?` | none. `nil` cam shakes the gameplay camera, `nil` name stops it, at once unless `instant` is `false` |
 | `SetFocus` | `coords`, `entity` or `nil` | none. `nil` clears it |
 | `LoadCollision` | `coords` | none |
-| `BlurIn` / `BlurOut` | `ms?` | none |
+| `BlurIn` / `BlurOut` | `ms?` | none. `BlurIn` does nothing when the player picked the `'low'` graphics mode |
+| `SetGraphics` | `{ shadows? (0.0 to 1.0, shadow range), near? (objects cast shadows only up close), sampling? (shadow sample type), lights? (`false` drops far vehicle lights), models? (`false` lowers the ped and traffic model budget) }` or `nil` | none. `nil` gives the game its own values back |
+| `GetFrameCount` | none | number of the current frame |
+| `GetScreenSize` | none | `{ w, h }` in pixels |
 | `FadeOut` / `FadeIn` | `ms?, wait?` | none. `wait` blocks until the fade ends |
 | `HideHudThisFrame` | none | none, call it every frame |
 | `PlayScreenEffect` / `StopScreenEffect` | `name, duration?, loop?` / `name or nil` | none |
@@ -1415,6 +1422,16 @@ Place the element where the panel stands when it is alone, 240 px from the top a
 The file also sets `--side-u` on the root element, the scale of the screen: 1 at 1920 by 1080, 0.71 at 1366 by 768. A page that draws in plain pixels puts the column in an outer element with `top: calc(240px * var(--side-u, 1))`, `right: calc(32px * var(--side-u, 1))` and `transform: scale(var(--side-u, 1))`. If your page already scales itself, divide by its own scale.
 
 With a bridge older than 1.7.40 the file does not exist and the panel stays where your CSS puts it.
+
+## Server silence
+
+When the server does not answer an NUI callback in time, `callback.lua` ends it with `null` and tells the player "The server is not responding. Try again in a moment." in the server's language. A HUD notification sits behind the window that has focus, so let your page show the message itself:
+
+```html
+<script async src="https://cfx-nui-fn_bridge/web/late.js" data-accent="--accent"></script>
+```
+
+`data-accent` is the name of the CSS variable that holds your accent color. Without the attribute the file reads `--accent`, and without the variable the message is neutral. It stands at the top in the middle for 4 seconds and never takes a click. A closed window, or a page without this file, gets a notification instead. Bridges older than 1.7.43 do not have the file and always send the notification.
 
 ## Other bridge values
 

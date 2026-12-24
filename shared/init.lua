@@ -472,7 +472,7 @@ FN_BRIDGE.GameContract = {
         'PlayScenario', 'IsInScenario', 'LoadAnimDict', 'IsAnimDictLoaded', 'ReleaseAnimDict', 'PlayAnim', 'StopAnim', 'IsPlayingAnim', 'IsFighting', 'IsSwimming', 'SetWeaponTint', 'WeaponTakesComponent', 'SetWeaponComponent', 'ClearTasks',
         'LoadClipSet', 'ReleaseClipSet', 'SetWalkStyle',
         'CreateCamera', 'SetCamera', 'InterpolateCamera', 'RenderCameras', 'DestroyCamera', 'ShakeCamera', 'SetFocus', 'LoadCollision',
-        'BlurIn', 'BlurOut', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',
+        'BlurIn', 'BlurOut', 'SetGraphics', 'GetFrameCount', 'GetScreenSize', 'FadeOut', 'FadeIn', 'HideHudThisFrame', 'PlayScreenEffect', 'StopScreenEffect', 'SetTimecycle', 'SetTimecycleStrength', 'LoadScaleform', 'DrawScaleform', 'ReleaseScaleform',
         'SetWaypoint', 'GetWaypoint', 'AddBlip', 'SetBlip', 'RemoveBlip', 'GetBlips', 'GetBlipCoords', 'GetStreetName', 'GetZoneName',
         'PlaySound', 'DisableControls', 'GetControlLabel', 'SetClock', 'Raycast', 'DrawLine', 'SetVehicleSpeedLimit',
         'GiveWeapon', 'SeatPed', 'SetVehicleLook', 'SpinWheels', 'SetAnimSpeed', 'ShootBetween', 'PlayParticle',

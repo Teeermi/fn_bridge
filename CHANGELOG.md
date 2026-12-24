@@ -1,5 +1,26 @@
 # fn_bridge changelog
 
+## 1.7.43 (2026-12-23)
+
+Added
+- web/late.js lets a window show "The server is not responding" itself. A HUD notification sits behind the window that has focus, so the player did not see it. Add one line to your page, see Server silence in the API docs.
+- set fn_bridge:keep_days "table=days,table=days" deletes old rows from the tables you name, 5000 at a time with a pause, the same way as fn_bridge:logs_days. A table needs a numeric auto-increment id and a column at, sent or created_at. Without it nothing is deleted.
+- HELPER.Away on the server keeps the way out of an instanced interior. When a player leaves the game inside, or the server restarts or crashes, the bridge puts them at the door after the next login. fn_garages, fn_crime and fn_housing use it.
+- HELPER.Hold on the server remembers money a script took for a task that is still running. If the server crashes in the middle, the player gets it back after the next login. When the balance does not show whether the charge was saved, nothing is paid and the economy log keeps the amount for the staff. See docs/ENGLISH/API.md.
+- PREFS has a new key gfx with the graphics mode the player picked: 'high', 'mid' or 'low'. No value means 'high'. Your script can read it to place fewer decorations on a weak PC.
+- GAME.SetGraphics, GetFrameCount and GetScreenSize on the client. SetGraphics lowers shadows, far vehicle lights and the model budget, and nil gives the game its own values back.
+- HELPER.RestartIn and HELPER.RestartBlocks on the server know the restart announced by txAdmin. A script asks before it starts something long, and the player hears to start it after the restart instead of losing it halfway. Without txAdmin nothing changes.
+
+Changed
+- GAME.BlurIn does nothing for a player with gfx set to 'low'.
+- When the server does not answer within 10 seconds and the focused window loads web/late.js, the message appears in that window for 4 seconds in the window's accent color. Other windows get the notification as before, never both.
+
+Fixed
+- On Qbox with fn_inventory, black money is the item black_money, as with ox_inventory. Before, the bridge paid it out as markedbills and could never take it back, so money laundering always said you had no money. To keep markedbills, set dirtyMoney in Config.Bridge.
+- On Qbox and QBCore, a job or gang made in the game and then deleted no longer leaves an empty row in fn_bridge_groups. Rows left by older versions go away at the next start.
+- If a script stops while the screen is black, for example in the middle of a teleport, the bridge brings the picture back. This covers every script that fades with GAME.FadeOut.
+- If a script stops while the camera shakes, the bridge stops the shaking. This covers every script that uses GAME.ShakeCamera.
+
 ## 1.7.42 (2026-12-23)
 
 Added

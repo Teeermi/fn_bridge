@@ -2,6 +2,7 @@ local GAME = {}
 local AmericasM = FnBridgeAmericasM == true
 local Owner = { entity = {}, blip = {}, cam = {} }
 local Rendering = {}
+local Dark, Shaking = nil, nil
 local Warned = {}
 local Zero = { x = 0.0, y = 0.0, z = 0.0 }
 local Self = GetCurrentResourceName()
@@ -511,8 +512,10 @@ GAME.ShakeCamera = function(cam, name, amplitude, instant)
     if cam then
         if name then ShakeCam(cam, name, amplitude or 1.0) else StopCamShaking(cam, instant ~= false) end
     elseif name then
+        Shaking = Caller()
         ShakeGameplayCam(name, amplitude or 1.0)
     else
+        Shaking = nil
         StopGameplayCamShaking(instant ~= false)
     end
 end
@@ -528,7 +531,10 @@ GAME.LoadCollision = function(coords)
     RequestCollisionAtCoord(coords.x, coords.y, coords.z)
 end
 
+-- The screen blur is the first thing the smooth graphics mode turns off.
 GAME.BlurIn = function(ms)
+    local prefs = FN_PREFS or FN_BRIDGE and FN_BRIDGE.PREFS
+    if prefs and prefs.Get('gfx') == 'low' then return end
     if Can('BlurIn', 'TriggerScreenblurFadeIn') then TriggerScreenblurFadeIn(ms or 500) end
 end
 
@@ -536,12 +542,42 @@ GAME.BlurOut = function(ms)
     if Can('BlurOut', 'TriggerScreenblurFadeOut') then TriggerScreenblurFadeOut(ms or 500) end
 end
 
+-- Lighter graphics: { shadows? = 0.0 to 1.0, near?, sampling?, lights?, models? }. nil gives the game its own values back.
+-- Fog, greenery, draw distance and brightness stay as they are, so nobody sees more than others.
+GAME.SetGraphics = function(opts)
+    if not Can('SetGraphics', 'CascadeShadowsInitSession') then return end
+    local o = opts or {}
+
+    CascadeShadowsInitSession()
+    if o.sampling then
+        CascadeShadowsSetShadowSampleType(o.sampling)
+    else
+        Alt('CascadeShadowsClearShadowSampleType', 0x27CB772218215325)
+    end
+    CascadeShadowsEnableEntityTracker(o.near == true)
+    if o.shadows then CascadeShadowsSetCascadeBoundsScale(o.shadows + 0.0) end
+    DisableVehicleDistantlights(o.lights == false)
+    SetReducePedModelBudget(o.models == false)
+    SetReduceVehicleModelBudget(o.models == false)
+end
+
+GAME.GetFrameCount = function()
+    return GetFrameCount()
+end
+
+GAME.GetScreenSize = function()
+    local w, h = GetActiveScreenResolution()
+    return { w = w, h = h }
+end
+
 GAME.FadeOut = function(ms, wait)
+    Dark = Caller()
     DoScreenFadeOut(ms or 500)
     if wait then Await(IsScreenFadedOut, (ms or 500) + 5000) end
 end
 
 GAME.FadeIn = function(ms, wait)
+    Dark = nil
     DoScreenFadeIn(ms or 500)
     if wait then Await(IsScreenFadedIn, (ms or 500) + 5000) end
 end
@@ -841,6 +877,14 @@ AddEventHandler('onResourceStop', function(resource)
     if Rendering[resource] then
         Rendering[resource] = nil
         RenderScriptCams(false, false, 0, true, true)
+    end
+    if Dark == resource then
+        Dark = nil
+        DoScreenFadeIn(0)
+    end
+    if Shaking == resource then
+        Shaking = nil
+        StopGameplayCamShaking(true)
     end
 end)
 

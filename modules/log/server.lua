@@ -385,14 +385,49 @@ FN_LOG.Flush = function()
     Flushing = false
 end
 
-FN_LOG.Prune = function()
-    local days = GetConvarInt('fn_bridge:logs_days', 0)
-    if days < 1 or not TableOk() then return end
+local Shapes = {}
+
+local function Shape(name)
+    if Shapes[name] ~= nil then return Shapes[name] end
+
+    local ok, found = Query(MySQL.query.await, [[SELECT made.COLUMN_NAME AS col, made.DATA_TYPE AS kind FROM information_schema.COLUMNS made
+        JOIN information_schema.COLUMNS num ON num.TABLE_SCHEMA = made.TABLE_SCHEMA AND num.TABLE_NAME = made.TABLE_NAME AND num.COLUMN_NAME = 'id' AND num.EXTRA LIKE '%auto_increment%'
+        WHERE made.TABLE_SCHEMA = DATABASE() AND made.TABLE_NAME = ? AND made.COLUMN_NAME IN ('at', 'sent', 'created_at') LIMIT 1]], { name })
+    if not ok then return false end
+
+    Shapes[name] = found and found[1] or false
+    if not Shapes[name] then Warn('keep|' .. name, ('LOG fn_bridge:keep_days skips %s, it needs an auto increment id and a column named at, sent or created_at'):format(name)) end
+
+    return Shapes[name]
+end
+
+local function Sweep(name, col, kind, days)
+    local old = ('`%s` < %s'):format(col, kind:find('int', 1, true) and 'UNIX_TIMESTAMP(NOW() - INTERVAL ? DAY)' or 'NOW() - INTERVAL ? DAY')
+    local edge = ('SELECT `id` FROM (SELECT `id`, `%s` FROM `%s` ORDER BY `id` LIMIT 1 OFFSET %d) AS `edge` WHERE %s'):format(col, name, FN_LOG.PruneRows - 1, old)
+    local delete = ('DELETE FROM `%s` WHERE `id` <= ? AND %s'):format(name, old)
 
     while true do
-        local ok, id = Query(MySQL.scalar.await, ('SELECT `id` FROM (SELECT `id`, `created_at` FROM `fn_logs` ORDER BY `id` LIMIT 1 OFFSET %d) AS `edge` WHERE `created_at` < NOW() - INTERVAL ? DAY'):format(FN_LOG.PruneRows - 1), { days })
-        if not ok or not id or not Query(MySQL.update.await, 'DELETE FROM `fn_logs` WHERE `id` <= ?', { id }) then return end
+        local ok, id = Query(MySQL.scalar.await, edge, { days })
+        if not ok or not id or not Query(MySQL.update.await, delete, { id, days }) then return end
         Wait(FN_LOG.PaceMs)
+    end
+end
+
+FN_LOG.Prune = function()
+    local days = GetConvarInt('fn_bridge:logs_days', 0)
+    if days >= 1 and TableOk() then Sweep('fn_logs', 'created_at', 'timestamp', days) end
+end
+
+FN_LOG.Keep = function()
+    for part in GetConvar('fn_bridge:keep_days', ''):gmatch('[^,]+') do
+        local name, days = part:match('^%s*([%w_]+)%s*=%s*(%d+)%s*$')
+        days = tonumber(days) or 0
+        local shape = days >= 1 and Shape(name)
+        if shape then
+            Sweep(name, shape.col, shape.kind, days)
+        elseif days < 1 then
+            Warn('keep|' .. part, ('LOG cannot read "%s" in fn_bridge:keep_days, write table=days'):format(part))
+        end
     end
 end
 
@@ -440,6 +475,7 @@ CreateThread(function()
     while true do
         Wait(FN_LOG.PruneMs)
         FN_LOG.Prune()
+        FN_LOG.Keep()
     end
 end)
 

@@ -2,7 +2,7 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-version '1.7.42'
+version '1.7.43'
 author 'fivenuts.dev | https://fivenuts.dev'
 description 'fn_bridge - Bridge for fivenuts scripts'
 
@@ -142,6 +142,7 @@ files {
     'callback.lua',
     'studio.lua',
     'web/side.js',
+    'web/late.js',
     'web/studio.js',
     'web/map/*.pack',
 }

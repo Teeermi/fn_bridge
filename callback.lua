@@ -249,14 +249,22 @@ local hear, focus = RegisterNUICallback, SetNuiFocus
 if not hear then return end
 
 local LIMIT = tonumber(GetResourceMetadata(RES, 'fn_bridge_nui_limit', 0)) or 10000
-local late, visit = {}, 0
+local late, visit, held, draws = {}, 0, false, false
 
 if focus then
     SetNuiFocus = function(on, ...)
+        held = on
         if not on then late, visit = {}, visit + 1 end
         return focus(on, ...)
     end
 end
+
+hear('fn_bridge:late', function(_, cb)
+    draws = true
+    cb({})
+end)
+
+local function show(text) SendNUIMessage({ type = 'fn:late', text = text }) end
 
 local function refused(res)
     return not res or type(res) == 'table' and (res.ok == false or res.err ~= nil or res.error ~= nil)
@@ -280,7 +288,7 @@ RegisterNUICallback = function(name, fn, limit)
                 w.key = key or name .. ':' .. json.encode(data)
                 late[w.key] = w
             end
-            if next(waiting) then TriggerEvent('fn_bridge/client/silent') end
+            if next(waiting) then TriggerEvent('fn_bridge/client/silent', held and draws and show or nil) end
             cb(nil)
         end)
         if again then return end

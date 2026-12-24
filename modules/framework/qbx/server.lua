@@ -254,10 +254,6 @@ AddEventHandler('QBCore:Server:PlayerLoaded', OnPlayerLoaded)
 AddEventHandler('qbx_core:server:playerLoggedOut', OnPlayerUnloaded)
 AddEventHandler('QBCore:Server:OnPlayerUnload', OnPlayerUnloaded)
 
-AddEventHandler('qbx_core:server:onJobUpdate', function(playerId)
-    FN_JOBS.Publish(playerId)
-end)
-
 AddEventHandler('QBCore:Server:OnJobUpdate', function(playerId)
     FN_JOBS.Publish(playerId)
 end)

@@ -1,7 +1,7 @@
 FN_PREFS = {}
 
 local KVP = 'fn_bridge:prefs'
-local KEYS = { lang = 'string', clock = 'string', units = 'string', streamer = 'boolean', motion = 'boolean', cb = 'boolean' }
+local KEYS = { lang = 'string', clock = 'string', units = 'string', streamer = 'boolean', motion = 'boolean', cb = 'boolean', gfx = 'string' }
 
 local data = {}
 do

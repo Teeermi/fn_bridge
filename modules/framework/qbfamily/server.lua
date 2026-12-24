@@ -24,7 +24,7 @@ local function DirtyMoney()
     local dirty = FN_BRIDGE.Setting('dirtyMoney')
     local configured = type(dirty) == 'table' and dirty[FN_FRAMEWORK.GetFrameworkName()]
     if type(configured) == 'table' then return configured end
-    if IsQbx and FN_BRIDGE.IsInventory('ox_inventory') then return { item = 'black_money' } end
+    if IsQbx and (FN_BRIDGE.IsInventory('ox_inventory') or FN_BRIDGE.IsInventory('fn_inventory')) then return { item = 'black_money' } end
 
     return { item = 'markedbills', worth = 'worth' }
 end

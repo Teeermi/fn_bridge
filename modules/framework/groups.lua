@@ -92,9 +92,22 @@ local function Keep(opts)
     return not (type(opts) == 'table' and opts.persist == false)
 end
 
+local files
+
+-- true also when the core has not told us its files yet, so a removed job never comes back by mistake
+local function InFile(kind, name)
+    local list = files and files[kind]
+    return not list or next(list) == nil or list[name] ~= nil
+end
+
+local function QbForget(kind, name)
+    MySQL.query.await('DELETE FROM fn_bridge_groups WHERE kind = ? AND name = ?', { kind, name })
+end
+
 local function QbSave(kind, name, data, opts)
     if not Keep(opts) then return end
     MySQL.query.await('CREATE TABLE IF NOT EXISTS fn_bridge_groups (kind VARCHAR(8) NOT NULL, name VARCHAR(50) NOT NULL, data LONGTEXT NULL, PRIMARY KEY (kind, name)) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci')
+    if not data and not InFile(kind, name) then return QbForget(kind, name) end
     MySQL.query.await('INSERT INTO fn_bridge_groups (kind, name, data) VALUES (?, ?, NULLIF(?, \'\')) ON DUPLICATE KEY UPDATE data = VALUES(data)', { kind, name, data and json.encode(data) or '' })
 end
 
@@ -137,12 +150,15 @@ end
 
 if QbFamily then
     MySQL.ready(function()
+        files = { job = Shared('Jobs'), gang = Shared('Gangs') }
         if not FN_DB.HasTable('fn_bridge_groups') then return end
 
-        local files, changed = { job = Shared('Jobs'), gang = Shared('Gangs') }, {}
+        local changed = {}
         for _, row in ipairs(MySQL.query.await('SELECT kind, name, data FROM fn_bridge_groups') or {}) do
             local data = row.data and FN_DB.Json(row.data) or nil
-            if not data or data.grades then
+            if not row.data and not InFile(row.kind, row.name) then
+                QbForget(row.kind, row.name)
+            elseif not data or data.grades then
                 if files[row.kind][row.name] then changed[#changed + 1] = row.name end
                 QbApply(row.kind, row.name, data)
             end

@@ -104,6 +104,7 @@ set fn_bridge:webhook_anticheat "https://discord.com/api/webhooks/..."
 | `fn_bridge:webhook_economy`, `_jobs`, `_casino`, `_admin`, `_anticheat`, `_connections`, `_deaths`, `_inventory`, `_vehicles`, `_store`, `_chat`, `_leveling` | empty | Discord webhook for that log channel. Empty keeps the channel off Discord, its logs still go to `fn_logs`. A value that isn't an http(s) URL is ignored with one warning |
 | `fn_bridge:logs_db` | `true` | `false` stops writing logs to the `fn_logs` table. Import `sql/install.sql` first |
 | `fn_bridge:logs_days` | `0` | how many days of rows stay in `fn_logs`. `0` keeps them all. Older rows go in batches of 5000 |
+| `fn_bridge:keep_days` | empty | `table=days,table=days`: the same cleanup for tables you name, for example `fn_phone_messages=180`. A table needs an auto-increment `id` and a column `at`, `sent` or `created_at` |
 | `fn_bridge:ban` | `auto` | who bans for `BanPlayer`: `auto` uses APIAC when it runs, `resource:export` calls an export that takes `playerId, reason, details`, `drop` only kicks. Any other anticheat goes through the `ban` hook |
 
 Details in [_INSTALL.md](docs/ENGLISH/_INSTALL.md#logs-and-bans).

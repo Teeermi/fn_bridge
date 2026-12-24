@@ -171,12 +171,14 @@ local NoAnswer = {
 
 local quiet = 0
 
-AddEventHandler('fn_bridge/client/silent', function()
+AddEventHandler('fn_bridge/client/silent', function(show)
     local now = GetGameTimer()
     if now < quiet then return end
     quiet = now + 8000
     local lang = FN_HELPER.GetLanguage()
-    Notify(GetInvokingResource(), NoAnswer[lang] or NoAnswer[lang:sub(1, 2)] or NoAnswer.en, 'error')
+    local text = NoAnswer[lang] or NoAnswer[lang:sub(1, 2)] or NoAnswer.en
+    if show then return show(text) end
+    Notify(GetInvokingResource(), text, 'error')
 end)
 
 CreateThread(function()

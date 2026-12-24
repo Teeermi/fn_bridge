@@ -54,7 +54,7 @@ RegisterNUICallback('photo', takePhoto, 120000)
 RegisterNUICallback('pick', pickSpot, false)
 ```
 
-`fn_bridge_nui_limit '20000'` in fxmanifest.lua changes the limit for the whole script, and `'0'` turns it off.
+`fn_bridge_nui_limit '20000'` in fxmanifest.lua changes the limit for the whole script, and `'0'` turns it off. To show the message in your own window, load `web/late.js` ([Server silence](API.md#server-silence)).
 
 ## Settings for your script
 
